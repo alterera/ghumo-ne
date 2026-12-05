@@ -34,6 +34,10 @@ jobs:
           cache-dependency-path: backend/package-lock.json
 
       - name: Build
+        env:
+          # prisma.config.ts requires DATABASE_URL, but `prisma generate` never connects.
+          # The real value comes from shared/.env on the server.
+          DATABASE_URL: postgresql://build:build@localhost:5432/build
         run: |
           npm ci --no-audit --no-fund
           npm run build
