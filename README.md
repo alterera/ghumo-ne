@@ -1,25 +1,34 @@
 # Ghumo Northeast
 
-Story-driven travel website for Ghumo Northeast (Next.js 16, App Router, Tailwind 4, Motion). Frontend phase: all data is mocked behind a swappable data layer.
+Small-group trips across Northeast India and Bhutan — website, booking system and admin panel.
 
-## Run
+| | Stack | URL | Deploys |
+|---|---|---|---|
+| [`frontend/`](frontend) | Next.js 16, React 19, Tailwind 4 | https://www.ghumone.com | Vercel, on push to `main` |
+| [`backend/`](backend) | NestJS 12, Prisma 7, PostgreSQL | https://api.ghumone.com | GitHub Actions → PM2, on push to `main` |
+
+## Start here
+
+- [Architecture & booking flow](docs/architecture.md)
+- [Deployment & server setup](docs/deployment.md)
+- [Engineering rules](CONTRIBUTING.md) — read before your first pull request
+
+## Run locally
 
 ```bash
+# 1. API (needs PostgreSQL 15+)
+cd backend
+cp .env.example .env            # set DATABASE_URL + secrets
 npm install
-npm run dev     # http://localhost:3000
-npm run build && npm start
+npm run prisma:migrate
+SEED_ADMIN_PHONE=98XXXXXXXX npm run db:seed
+npm run start:dev               # http://localhost:4000/docs
+
+# 2. Website
+cd ../frontend
+cp .env.example .env.local
+npm install
+npm run dev                     # http://localhost:3000
 ```
 
-## Where things live
-
-- `lib/trips.ts`: the data-access layer (the swap-point for the real API). `lib/data/*` is seed data.
-- `lib/types.ts`: zod schemas, the single source of truth for trips and bookings.
-- `lib/auth.ts` + `app/actions/auth.ts`: mock WhatsApp OTP (demo code `123456`). Replace `sendOtp/verifyOtp` with the provider and use a signed session before launch.
-- `proxy.ts`: optimistic cookie check for `/account` and `/admin`. Admin currently allows any logged-in user.
-- `components/motion/*`: the only files importing `motion`; all honour `prefers-reduced-motion`.
-- `components/ui/Photo.tsx`: renders `tone:*` placeholder scenes. Use real image paths (e.g. `/images/x.jpg`) in the data and they render through `next/image`.
-- `/admin/trips/new`: trip creation form (validates, previews JSON, does not persist yet).
-
-## Placeholders to replace before launch
-
-Photography, trip content and prices, site stats (`WhyUs`), testimonials, about copy, privacy and terms text, contact details and WhatsApp number (`lib/seo.ts`), and `NEXT_PUBLIC_SITE_URL`.
+With `WHATSAPP_ENABLED=false`, login codes are printed in the API terminal.

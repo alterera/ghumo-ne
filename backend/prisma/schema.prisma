@@ -1,0 +1,396 @@
+// Ghumo Northeast — database schema.
+//
+// Conventions
+// - Tables and columns are snake_case in Postgres (@@map / @map); fields are camelCase in TypeScript.
+// - Primary keys are UUIDs.
+// - Money is stored as integer paise (₹1 = 100 paise). Never use floats for money.
+// - Calendar dates (departures) use @db.Date; instants use timestamptz.
+// - Phone numbers are stored in E.164 digits without "+", e.g. 919876543210.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Identity ────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  CUSTOMER
+  STAFF
+  ADMIN
+}
+
+model User {
+  id          String    @id @default(uuid()) @db.Uuid
+  phone       String    @unique
+  name        String?
+  email       String?
+  role        UserRole  @default(CUSTOMER)
+  isActive    Boolean   @default(true) @map("is_active")
+  lastLoginAt DateTime? @map("last_login_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  bookings         Booking[]
+  refreshTokens    RefreshToken[]
+  recordedPayments Payment[]      @relation("PaymentRecordedBy")
+
+  @@index([role])
+  @@map("users")
+}
+
+model OtpChallenge {
+  id         String    @id @default(uuid()) @db.Uuid
+  phone      String
+  codeHash   String    @map("code_hash")
+  attempts   Int       @default(0)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
+  ipAddress  String?   @map("ip_address")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([phone, createdAt])
+  @@map("otp_challenges")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  userAgent String?   @map("user_agent")
+  ipAddress String?   @map("ip_address")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// ─── Catalogue ───────────────────────────────────────────────────────────────
+
+model Destination {
+  id          String   @id @default(uuid()) @db.Uuid
+  slug        String   @unique
+  name        String
+  region      String
+  blurb       String
+  description String
+  imageUrl    String   @map("image_url")
+  // Position on the stylised home-page map, as a percentage of the map box.
+  mapX        Float?   @map("map_x")
+  mapY        Float?   @map("map_y")
+  sortOrder   Int      @default(0) @map("sort_order")
+  isPublished Boolean  @default(true) @map("is_published")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  trips TripDestination[]
+
+  @@map("destinations")
+}
+
+enum TripType {
+  DAY
+  MULTI_DAY
+}
+
+enum TripDifficulty {
+  EASY
+  MODERATE
+  CHALLENGING
+}
+
+enum TripStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Trip {
+  id             String         @id @default(uuid()) @db.Uuid
+  slug           String         @unique
+  title          String
+  tagline        String
+  summary        String
+  type           TripType
+  durationDays   Int            @map("duration_days")
+  durationNights Int            @map("duration_nights")
+  difficulty     TripDifficulty
+  groupSize      String         @map("group_size")
+  basePricePaise Int            @map("base_price_paise")
+  startPoint     String         @map("start_point")
+  highlights     String[]
+  inclusions     String[]
+  exclusions     String[]
+  documents      String[]
+  isFeatured     Boolean        @default(false) @map("is_featured")
+  status         TripStatus     @default(DRAFT)
+  seoTitle       String?        @map("seo_title")
+  seoDescription String?        @map("seo_description")
+  publishedAt    DateTime?      @map("published_at") @db.Timestamptz(3)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  destinations TripDestination[]
+  itinerary    TripItineraryDay[]
+  images       TripImage[]
+  faqs         TripFaq[]
+  departures   Departure[]
+  enquiries    Enquiry[]
+
+  @@index([status, isFeatured])
+  @@map("trips")
+}
+
+model TripDestination {
+  tripId        String @map("trip_id") @db.Uuid
+  destinationId String @map("destination_id") @db.Uuid
+  // 0 = primary destination (shown on cards).
+  sortOrder     Int    @default(0) @map("sort_order")
+
+  trip        Trip        @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  destination Destination @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+
+  @@id([tripId, destinationId])
+  @@index([destinationId])
+  @@map("trip_destinations")
+}
+
+model TripItineraryDay {
+  id          String   @id @default(uuid()) @db.Uuid
+  tripId      String   @map("trip_id") @db.Uuid
+  dayNumber   Int      @map("day_number")
+  title       String
+  description String
+  meals       String[]
+  stay        String?
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, dayNumber])
+  @@map("trip_itinerary_days")
+}
+
+model TripImage {
+  id        String @id @default(uuid()) @db.Uuid
+  tripId    String @map("trip_id") @db.Uuid
+  url       String
+  alt       String
+  sortOrder Int    @default(0) @map("sort_order")
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, sortOrder])
+  @@map("trip_images")
+}
+
+model TripFaq {
+  id        String @id @default(uuid()) @db.Uuid
+  tripId    String @map("trip_id") @db.Uuid
+  question  String
+  answer    String
+  sortOrder Int    @default(0) @map("sort_order")
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, sortOrder])
+  @@map("trip_faqs")
+}
+
+enum DepartureStatus {
+  SCHEDULED
+  CANCELLED
+  COMPLETED
+}
+
+model Departure {
+  id          String          @id @default(uuid()) @db.Uuid
+  tripId      String          @map("trip_id") @db.Uuid
+  startDate   DateTime        @map("start_date") @db.Date
+  endDate     DateTime        @map("end_date") @db.Date
+  seatsTotal  Int             @map("seats_total")
+  // Seats held by PENDING + CONFIRMED bookings. Only change it through BookingsService.
+  seatsBooked Int             @default(0) @map("seats_booked")
+  // Overrides Trip.basePricePaise when set.
+  pricePaise  Int?            @map("price_paise")
+  status      DepartureStatus @default(SCHEDULED)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  trip     Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  bookings Booking[]
+
+  @@index([tripId, startDate])
+  @@index([startDate, status])
+  @@map("departures")
+}
+
+// ─── Bookings & payments ─────────────────────────────────────────────────────
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  EXPIRED
+  COMPLETED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+  REFUNDED
+}
+
+enum BookingSource {
+  WEBSITE
+  WHATSAPP
+  ADMIN
+}
+
+model Booking {
+  id                 String        @id @default(uuid()) @db.Uuid
+  // Human-friendly code shared with customers, e.g. GNE-7K3QX9.
+  reference          String        @unique
+  userId             String        @map("user_id") @db.Uuid
+  departureId        String        @map("departure_id") @db.Uuid
+  travellersCount    Int           @map("travellers_count")
+  unitPricePaise     Int           @map("unit_price_paise")
+  totalAmountPaise   Int           @map("total_amount_paise")
+  amountPaidPaise    Int           @default(0) @map("amount_paid_paise")
+  status             BookingStatus @default(PENDING)
+  paymentStatus      PaymentStatus @default(UNPAID) @map("payment_status")
+  source             BookingSource @default(WEBSITE)
+  contactName        String        @map("contact_name")
+  contactPhone       String        @map("contact_phone")
+  contactEmail       String?       @map("contact_email")
+  customerNotes      String?       @map("customer_notes")
+  internalNotes      String?       @map("internal_notes")
+  utmSource          String?       @map("utm_source")
+  utmMedium          String?       @map("utm_medium")
+  utmCampaign        String?       @map("utm_campaign")
+  // Seats are released automatically when a PENDING booking passes this time.
+  holdExpiresAt      DateTime?     @map("hold_expires_at") @db.Timestamptz(3)
+  confirmedAt        DateTime?     @map("confirmed_at") @db.Timestamptz(3)
+  cancelledAt        DateTime?     @map("cancelled_at") @db.Timestamptz(3)
+  cancellationReason String?       @map("cancellation_reason")
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user       User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  departure  Departure          @relation(fields: [departureId], references: [id], onDelete: Restrict)
+  travellers BookingTraveller[]
+  payments   Payment[]
+
+  @@index([userId, createdAt])
+  @@index([departureId, status])
+  @@index([status, holdExpiresAt])
+  @@map("bookings")
+}
+
+model BookingTraveller {
+  id        String  @id @default(uuid()) @db.Uuid
+  bookingId String  @map("booking_id") @db.Uuid
+  fullName  String  @map("full_name")
+  age       Int?
+  gender    String?
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@map("booking_travellers")
+}
+
+enum PaymentProvider {
+  MANUAL
+  RAZORPAY
+  CASHFREE
+}
+
+enum PaymentMethod {
+  UPI
+  BANK_TRANSFER
+  CASH
+  CARD
+  NETBANKING
+  OTHER
+}
+
+enum PaymentTransactionStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+model Payment {
+  id                String                   @id @default(uuid()) @db.Uuid
+  bookingId         String                   @map("booking_id") @db.Uuid
+  provider          PaymentProvider
+  method            PaymentMethod?
+  amountPaise       Int                      @map("amount_paise")
+  status            PaymentTransactionStatus @default(PENDING)
+  // Gateway identifiers (Razorpay order/payment id, Cashfree order id, …).
+  providerOrderId   String?                  @unique @map("provider_order_id")
+  providerPaymentId String?                  @unique @map("provider_payment_id")
+  // UTR / cheque / receipt number for manual payments.
+  reference         String?
+  notes             String?
+  rawPayload        Json?                    @map("raw_payload")
+  recordedById      String?                  @map("recorded_by_id") @db.Uuid
+  paidAt            DateTime?                @map("paid_at") @db.Timestamptz(3)
+  createdAt         DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  booking    Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  recordedBy User?   @relation("PaymentRecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@index([bookingId])
+  @@map("payments")
+}
+
+// ─── Marketing ───────────────────────────────────────────────────────────────
+
+enum EnquiryStatus {
+  NEW
+  CONTACTED
+  CLOSED
+}
+
+model Enquiry {
+  id        String        @id @default(uuid()) @db.Uuid
+  name      String
+  phone     String
+  email     String?
+  message   String
+  tripId    String?       @map("trip_id") @db.Uuid
+  status    EnquiryStatus @default(NEW)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  trip Trip? @relation(fields: [tripId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@map("enquiries")
+}
+
+model Testimonial {
+  id             String   @id @default(uuid()) @db.Uuid
+  authorName     String   @map("author_name")
+  authorLocation String   @map("author_location")
+  tripTitle      String   @map("trip_title")
+  quote          String
+  sortOrder      Int      @default(0) @map("sort_order")
+  isPublished    Boolean  @default(true) @map("is_published")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("testimonials")
+}

@@ -1,0 +1,448 @@
+import type { SeedTrip as Trip } from './types.js';
+
+const faq = {
+  permits: {
+    q: 'Are permits arranged by you?',
+    a: 'Yes. We handle all entry permits. Carry the original photo ID you shared at booking.',
+  },
+  cancel: {
+    q: 'What is the cancellation policy?',
+    a: 'Full refund minus a small processing fee up to 15 days before departure; 50% from 14 to 7 days; no refund within 7 days.',
+  },
+  fitness: {
+    q: 'Do I need to be very fit?',
+    a: 'Not for this trip. Our guides set an easy pace and the group always moves together.',
+  },
+};
+
+export const trips: Trip[] = [
+  {
+    slug: 'bhutan-day-trip-phuentsholing',
+    title: 'Bhutan in a Day: Phuentsholing & Beyond',
+    tagline: 'Cross the border at dawn, be back for dinner.',
+    summary:
+      "A guided one-day crossing into Bhutan's border town, Kharbandi Monastery, the Zangtopelri temple and local markets. Perfect if you have a weekend and no time for a long itinerary.",
+    destinationSlugs: ['bhutan'],
+    type: 'day',
+    days: 1,
+    nights: 0,
+    difficulty: 'Easy',
+    groupSize: '8–16 people',
+    price: 3499,
+    startPoint: 'Hasimara / Jaigaon',
+    highlights: [
+      'Walk through the Bhutan Gate at Jaigaon',
+      'Kharbandi Monastery with valley views',
+      'Zangtopelri temple and local craft market',
+      'Bhutanese lunch with your group',
+    ],
+    itinerary: [
+      {
+        day: 1,
+        title: 'Border crossing and Phuentsholing',
+        description:
+          'Meet at 7:00 AM at Jaigaon. Complete permit formalities with our team, cross the gate and spend the day visiting Kharbandi Monastery, Zangtopelri and the bazaar. Return by 6:00 PM.',
+        meals: ['Lunch'],
+      },
+    ],
+    inclusions: [
+      'Permit assistance',
+      'Local guide',
+      'Lunch',
+      'Transport within Phuentsholing',
+    ],
+    exclusions: [
+      'Travel to Jaigaon',
+      'Personal shopping',
+      'Anything not listed',
+    ],
+    departures: [
+      { id: 'bt1-1', date: '2026-12-06', seatsTotal: 16, seatsLeft: 6 },
+      { id: 'bt1-2', date: '2026-12-20', seatsTotal: 16, seatsLeft: 11 },
+      { id: 'bt1-3', date: '2027-01-10', seatsTotal: 16, seatsLeft: 16 },
+    ],
+    gallery: [
+      { src: '/bhutan.jpg', alt: 'Prayer flags above a Bhutanese monastery' },
+      { src: 'tone:sikkim', alt: 'Mountain ridge at dawn' },
+    ],
+    faqs: [faq.permits, faq.cancel, faq.fitness],
+    documents: [
+      'Voter ID or passport (Indian citizens)',
+      'Passport-size photo',
+    ],
+    featured: true,
+  },
+  {
+    slug: 'meghalaya-root-bridges-dawki',
+    title: 'Meghalaya: Root Bridges & Dawki',
+    tagline: 'Walk the living bridges, swim in the clearest river.',
+    summary:
+      'Four days across Cherrapunji, Mawlynnong and Dawki with local guides. Double-decker root bridge trek, Mawsynram caves, and a boat ride on the Umngot.',
+    destinationSlugs: ['meghalaya'],
+    type: 'multi',
+    days: 4,
+    nights: 3,
+    difficulty: 'Moderate',
+    groupSize: '10–18 people',
+    price: 12999,
+    startPoint: 'Guwahati',
+    highlights: [
+      'Double-decker living root bridge trek',
+      'Boating on the glass-clear Umngot river',
+      "Mawlynnong, Asia's cleanest village",
+      'Nohkalikai and Seven Sisters waterfalls',
+    ],
+    itinerary: [
+      {
+        day: 1,
+        title: 'Guwahati to Shillong',
+        description:
+          'Pick-up from Guwahati at 8:00 AM, drive through Umiam Lake to Shillong. Evening at Police Bazaar and Don Bosco Museum.',
+        meals: ['Dinner'],
+        stay: 'Shillong homestay',
+      },
+      {
+        day: 2,
+        title: 'Cherrapunji and the root bridges',
+        description:
+          'Early start for Nongriat. Trek down 3,500 steps to the double-decker root bridge, swim in rim-pools, then climb back for sunset at Nohkalikai Falls.',
+        meals: ['Breakfast', 'Lunch', 'Dinner'],
+        stay: 'Cherrapunji',
+      },
+      {
+        day: 3,
+        title: 'Mawlynnong and Dawki',
+        description:
+          'Visit Mawlynnong and the Sky View bridge, cross into Dawki for a boat ride, and spend time at the Indo-Bangladesh border.',
+        meals: ['Breakfast', 'Lunch', 'Dinner'],
+        stay: 'Dawki',
+      },
+      {
+        day: 4,
+        title: 'Return to Guwahati',
+        description:
+          'Slow breakfast by the river, drive back with a stop at Elephant Falls. Drop at Guwahati by 7:00 PM.',
+        meals: ['Breakfast'],
+      },
+    ],
+    inclusions: [
+      'Guwahati round-trip transport',
+      '3 nights homestay/hotel',
+      'Meals as listed',
+      'Local trek guides',
+      'Boat ride at Dawki',
+    ],
+    exclusions: ['Personal expenses', 'Entry fees at some sites', 'Tips'],
+    departures: [
+      { id: 'mg1-1', date: '2026-12-12', seatsTotal: 18, seatsLeft: 4 },
+      { id: 'mg1-2', date: '2027-01-16', seatsTotal: 18, seatsLeft: 14 },
+      { id: 'mg1-3', date: '2027-02-13', seatsTotal: 18, seatsLeft: 18 },
+    ],
+    gallery: [
+      {
+        src: '/root-bridge.jpg',
+        alt: 'A living root bridge in the rainforest',
+      },
+      { src: 'tone:kaziranga', alt: 'Misty river valley' },
+    ],
+    faqs: [
+      faq.permits,
+      faq.cancel,
+      {
+        q: 'How hard is the root bridge trek?',
+        a: 'About 3,500 stone steps each way. Moderate fitness is enough and we rest often.',
+      },
+    ],
+    documents: ['Any government photo ID'],
+    featured: true,
+  },
+  {
+    slug: 'kaziranga-safari-weekend',
+    title: 'Kaziranga Safari Weekend',
+    tagline: 'Rhinos, elephant grass and a Brahmaputra sunset.',
+    summary:
+      'A three-day wildlife escape with early-morning jeep safaris in Central and Western ranges, led by naturalists.',
+    destinationSlugs: ['kaziranga'],
+    type: 'multi',
+    days: 3,
+    nights: 2,
+    difficulty: 'Easy',
+    groupSize: '8–14 people',
+    price: 9499,
+    startPoint: 'Guwahati',
+    highlights: [
+      'Two jeep safaris at golden hour',
+      'Naturalist-led spotting of rhino and elephant',
+      'Tea estate walk at Jorhat',
+    ],
+    itinerary: [
+      {
+        day: 1,
+        title: 'Guwahati to Kaziranga',
+        description: 'Drive to Kaziranga, check in, evening village walk.',
+        meals: ['Dinner'],
+        stay: 'Kaziranga lodge',
+      },
+      {
+        day: 2,
+        title: 'Safari day',
+        description:
+          'Sunrise Central range safari, brunch, afternoon Western range safari.',
+        meals: ['Breakfast', 'Lunch', 'Dinner'],
+        stay: 'Kaziranga lodge',
+      },
+      {
+        day: 3,
+        title: 'Tea garden and return',
+        description: 'Visit a tea estate and head back to Guwahati by evening.',
+        meals: ['Breakfast', 'Lunch'],
+      },
+    ],
+    inclusions: [
+      'Transport',
+      '2 nights lodge',
+      'Safari jeeps',
+      'Meals as listed',
+    ],
+    exclusions: ['Park entry & camera fees', 'Tips'],
+    departures: [
+      { id: 'kz1-1', date: '2026-12-27', seatsTotal: 14, seatsLeft: 9 },
+      { id: 'kz1-2', date: '2027-02-06', seatsTotal: 14, seatsLeft: 14 },
+    ],
+    gallery: [{ src: '/kaziranga.jpg', alt: 'Grassland at sunrise' }],
+    faqs: [faq.cancel, faq.fitness],
+    featured: true,
+  },
+  {
+    slug: 'bhutan-thimphu-paro-6-days',
+    title: 'Bhutan: Thimphu, Punakha & Paro',
+    tagline: 'The classic Bhutan circuit, done slowly.',
+    summary:
+      "Six days through the heart of Bhutan, including Tiger's Nest, Punakha Dzong and Dochula Pass, with all permits and licensed guides.",
+    destinationSlugs: ['bhutan'],
+    type: 'multi',
+    days: 6,
+    nights: 5,
+    difficulty: 'Moderate',
+    groupSize: '10–16 people',
+    price: 38999,
+    startPoint: 'Siliguri / Hasimara',
+    highlights: [
+      "Hike to Tiger's Nest (Paro Taktsang)",
+      'Punakha Dzong at the river confluence',
+      'Dochula Pass with 108 chortens',
+      "Thimphu's weekend market",
+    ],
+    itinerary: [
+      {
+        day: 1,
+        title: 'Siliguri to Thimphu',
+        description: 'Cross at Phuentsholing and drive up to Thimphu.',
+        meals: ['Dinner'],
+        stay: 'Thimphu',
+      },
+      {
+        day: 2,
+        title: 'Thimphu sightseeing',
+        description:
+          'Buddha Dordenma, Memorial Chorten, Folk Heritage Museum and the weekend market.',
+        meals: ['Breakfast', 'Lunch', 'Dinner'],
+        stay: 'Thimphu',
+      },
+      {
+        day: 3,
+        title: 'Dochula to Punakha',
+        description:
+          'Cross Dochula Pass to Punakha, visit the Dzong and Chimi Lhakhang.',
+        meals: ['Breakfast', 'Lunch', 'Dinner'],
+        stay: 'Punakha',
+      },
+      {
+        day: 4,
+        title: 'Punakha to Paro',
+        description: 'Scenic drive to Paro with a stop at Simtokha Dzong.',
+        meals: ['Breakfast', 'Lunch', 'Dinner'],
+        stay: 'Paro',
+      },
+      {
+        day: 5,
+        title: "Tiger's Nest",
+        description: 'Full-day guided hike to Taktsang. Evening free.',
+        meals: ['Breakfast', 'Lunch', 'Dinner'],
+        stay: 'Paro',
+      },
+      {
+        day: 6,
+        title: 'Return to the border',
+        description: 'Drive back to Phuentsholing, drop at Hasimara.',
+        meals: ['Breakfast', 'Lunch'],
+      },
+    ],
+    inclusions: [
+      'Permits',
+      'Licensed guide',
+      'Hotels',
+      'All meals',
+      'SDF fee for Indian citizens',
+    ],
+    exclusions: ['Travel to Siliguri', 'Personal expenses', 'Tips'],
+    departures: [
+      { id: 'bt2-1', date: '2027-03-14', seatsTotal: 16, seatsLeft: 10 },
+      { id: 'bt2-2', date: '2027-04-18', seatsTotal: 16, seatsLeft: 16 },
+    ],
+    gallery: [
+      { src: '/kaziranga.jpg', alt: "Tiger's Nest monastery on a cliff" },
+    ],
+    faqs: [faq.permits, faq.cancel],
+    documents: ['Passport or voter ID', 'Passport-size photos'],
+    featured: false,
+  },
+  {
+    slug: 'sikkim-gangtok-tsomgo-5-days',
+    title: 'Sikkim: Gangtok, Tsomgo & Yumthang',
+    tagline: 'High lakes, rhododendron valleys and monastery mornings.',
+    summary:
+      'Five days across East and North Sikkim: Gangtok, Tsomgo Lake, Nathula (when open) and the Yumthang flower valley.',
+    destinationSlugs: ['sikkim'],
+    type: 'multi',
+    days: 5,
+    nights: 4,
+    difficulty: 'Moderate',
+    groupSize: '10–16 people',
+    price: 21999,
+    startPoint: 'NJP / Bagdogra',
+    highlights: [
+      'Tsomgo Lake',
+      'Yumthang valley',
+      'Rumtek Monastery',
+      'Gangtok MG Marg',
+    ],
+    itinerary: [
+      {
+        day: 1,
+        title: 'Bagdogra to Gangtok',
+        description: 'Pick-up and drive to Gangtok.',
+        meals: ['Dinner'],
+        stay: 'Gangtok',
+      },
+      {
+        day: 2,
+        title: 'Tsomgo and Baba Mandir',
+        description: 'Day excursion to Tsomgo Lake and Baba Mandir.',
+        meals: ['Breakfast', 'Dinner'],
+        stay: 'Gangtok',
+      },
+      {
+        day: 3,
+        title: 'Gangtok to Lachung',
+        description: 'Drive north with waterfalls and viewpoints.',
+        meals: ['Breakfast', 'Lunch', 'Dinner'],
+        stay: 'Lachung',
+      },
+      {
+        day: 4,
+        title: 'Yumthang valley',
+        description: 'Yumthang and Zero Point (weather permitting).',
+        meals: ['Breakfast', 'Lunch', 'Dinner'],
+        stay: 'Lachung',
+      },
+      {
+        day: 5,
+        title: 'Return',
+        description: 'Back to Gangtok then Bagdogra.',
+        meals: ['Breakfast', 'Lunch'],
+      },
+    ],
+    inclusions: ['Transport', 'Hotels', 'Meals as listed', 'Permits'],
+    exclusions: ['Travel to Bagdogra', 'Personal expenses'],
+    departures: [
+      { id: 'sk1-1', date: '2027-04-02', seatsTotal: 16, seatsLeft: 7 },
+      { id: 'sk1-2', date: '2027-05-07', seatsTotal: 16, seatsLeft: 16 },
+    ],
+    gallery: [{ src: 'tone:sikkim', alt: 'Snow peaks above Sikkim' }],
+    faqs: [faq.permits, faq.cancel],
+    featured: false,
+  },
+  {
+    slug: 'tawang-arunachal-7-days',
+    title: 'Tawang & Arunachal: Sela to Bumla',
+    tagline: 'The roof of the Northeast, with time to acclimatise.',
+    summary:
+      'Seven days via Bomdila and Dirang to Tawang. Built for safe acclimatisation, with Sela Pass, Tawang Monastery and Bumla border access.',
+    destinationSlugs: ['arunachal'],
+    type: 'multi',
+    days: 7,
+    nights: 6,
+    difficulty: 'Challenging',
+    groupSize: '8–12 people',
+    price: 29999,
+    startPoint: 'Guwahati / Tezpur',
+    highlights: ['Sela Pass', 'Tawang Monastery', 'Bumla Pass', 'Madhuri Lake'],
+    itinerary: [
+      {
+        day: 1,
+        title: 'Guwahati to Bhalukpong',
+        description:
+          'Long drive into Arunachal with permit check at Bhalukpong.',
+        meals: ['Dinner'],
+        stay: 'Bhalukpong',
+      },
+      {
+        day: 2,
+        title: 'To Dirang',
+        description: 'Via Tenga and Bomdila to Dirang.',
+        meals: ['Breakfast', 'Dinner'],
+        stay: 'Dirang',
+      },
+      {
+        day: 3,
+        title: 'Dirang to Tawang',
+        description: 'Cross Sela Pass and reach Tawang.',
+        meals: ['Breakfast', 'Lunch', 'Dinner'],
+        stay: 'Tawang',
+      },
+      {
+        day: 4,
+        title: 'Tawang local',
+        description: 'Monastery, war memorial and local markets.',
+        meals: ['Breakfast', 'Dinner'],
+        stay: 'Tawang',
+      },
+      {
+        day: 5,
+        title: 'Bumla and Madhuri Lake',
+        description: 'Border excursion subject to permissions.',
+        meals: ['Breakfast', 'Dinner'],
+        stay: 'Tawang',
+      },
+      {
+        day: 6,
+        title: 'Back to Dirang',
+        description: 'Return journey.',
+        meals: ['Breakfast', 'Dinner'],
+        stay: 'Dirang',
+      },
+      {
+        day: 7,
+        title: 'Return to Guwahati',
+        description: 'Final drive, drop by late evening.',
+        meals: ['Breakfast'],
+      },
+    ],
+    inclusions: [
+      'Inner Line Permits',
+      'Transport',
+      'Hotels',
+      'Meals as listed',
+    ],
+    exclusions: ['Personal expenses', 'Medicines'],
+    departures: [
+      { id: 'ar1-1', date: '2027-04-24', seatsTotal: 12, seatsLeft: 5 },
+    ],
+    gallery: [
+      { src: 'tone:arunachal', alt: 'Mountain pass in Arunachal Pradesh' },
+    ],
+    faqs: [faq.permits, faq.cancel],
+    featured: false,
+  },
+];
