@@ -1,3 +1,9 @@
+if (process.env.VERCEL && !process.env.NEXT_PUBLIC_API_URL) {
+  throw new Error(
+    "NEXT_PUBLIC_API_URL is not set for this Vercel environment (Project → Settings → Environment Variables).",
+  );
+}
+
 /** Base URL of the Ghumo Northeast API (no trailing slash). */
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(/\/$/, "");
 
