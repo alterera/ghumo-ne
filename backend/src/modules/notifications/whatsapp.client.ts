@@ -70,13 +70,21 @@ export class WhatsAppClient {
       );
     }
 
-    const body = (await res.json().catch(() => ({}))) as AltereraSendResponse;
+    const raw = await res.text().catch(() => '');
+    let body: AltereraSendResponse = {};
+    try {
+      body = JSON.parse(raw) as AltereraSendResponse;
+    } catch {
+      // Non-JSON (e.g. an nginx error page): logged raw below.
+    }
     if (!res.ok || body.data?.status === 'failed') {
       this.logger.error(
         {
           status: res.status,
           template: input.templateName,
           reason: body.data?.errorMessage,
+          // Never contains our API key; truncated to keep logs readable.
+          response: raw.slice(0, 1000),
         },
         'WhatsApp send failed',
       );
