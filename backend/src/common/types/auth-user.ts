@@ -10,5 +10,9 @@ export interface AuthUser {
 declare module 'express-serve-static-core' {
   interface Request {
     user?: AuthUser;
+    /** Sent by the website's servers with the shared INTERNAL_API_SECRET. */
+    internalCaller?: boolean;
+    /** req.ip is the real visitor's IP forwarded by the website. */
+    clientIpForwarded?: boolean;
   }
 }

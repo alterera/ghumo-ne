@@ -109,11 +109,11 @@ export function BookingWizard({
     if (value.length < 6 || busy) return;
     setOtpError("");
     setBusy(true);
-    const res = await verifyOtpAction(phone, value);
+    const res = await verifyOtpAction(phone, value, null);
     setBusy(false);
     if (!res.ok) {
       setCode("");
-      return setOtpError(res.error ?? "Verification failed.");
+      return setOtpError(res.error);
     }
     setVerified(true);
     setOtpSent(false);

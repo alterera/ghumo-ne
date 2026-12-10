@@ -18,6 +18,9 @@ export interface TokenPair {
   refreshTokenExpiresAt: string;
 }
 
+/** How long a just-rotated refresh token may still be exchanged (concurrent requests). */
+export const REUSE_GRACE_SECONDS = 30;
+
 interface ClientInfo {
   userAgent?: string;
   ipAddress?: string;
@@ -81,21 +84,37 @@ export class TokenService {
     if (!stored)
       throw new UnauthorizedException('Session expired. Please log in again.');
 
-    if (stored.revokedAt) {
-      await this.revokeAllForUser(stored.userId);
-      throw new UnauthorizedException('Session expired. Please log in again.');
-    }
-
     if (stored.expiresAt <= new Date() || !stored.user.isActive) {
       throw new UnauthorizedException('Session expired. Please log in again.');
     }
 
+    if (stored.revokedAt) {
+      // Several requests from the same browser can refresh at once (page + prefetches).
+      // The losers present a token that was rotated a moment ago: give them a pair too.
+      if (this.withinGrace(stored.rotatedAt)) {
+        return this.issue(stored.user, client);
+      }
+      // A token rotated long ago being replayed means it was copied: end every session.
+      if (stored.rotatedAt) await this.revokeAllForUser(stored.userId);
+      throw new UnauthorizedException('Session expired. Please log in again.');
+    }
+
+    const now = new Date();
     const { count } = await this.prisma.refreshToken.updateMany({
       where: { id: stored.id, revokedAt: null },
-      data: { revokedAt: new Date() },
+      data: { revokedAt: now, rotatedAt: now },
     });
-    if (count === 0)
-      throw new UnauthorizedException('Session expired. Please log in again.');
+    if (count === 0) {
+      // Revoked between our read and write: fine only if a parallel refresh rotated it.
+      const latest = await this.prisma.refreshToken.findUnique({
+        where: { id: stored.id },
+        select: { rotatedAt: true },
+      });
+      if (!this.withinGrace(latest?.rotatedAt ?? null))
+        throw new UnauthorizedException(
+          'Session expired. Please log in again.',
+        );
+    }
 
     return this.issue(stored.user, client);
   }
@@ -112,6 +131,13 @@ export class TokenService {
       where: { userId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+  }
+
+  private withinGrace(rotatedAt: Date | null): boolean {
+    return (
+      rotatedAt !== null &&
+      Date.now() - rotatedAt.getTime() < REUSE_GRACE_SECONDS * 1000
+    );
   }
 
   private hash(token: string): string {

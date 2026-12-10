@@ -1,9 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { getAdminBookings } from "@/lib/admin";
-import { bookingStatusLabel } from "@/lib/bookings";
+import { ListFilters } from "@/components/admin/ListFilters";
+import { NewBookingButton } from "@/components/admin/bookings/NewBookingButton";
+import { AdminPagination, EmptyState, PageTitle, TableSkeleton, Tone, bookingTone, listHref, one } from "@/components/admin/ui";
+import { Button } from "@/components/shadcn/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
+import { getAdminBookings, getAdminTrips } from "@/lib/admin";
+import { bookingStatusLabel } from "@/lib/booking-labels";
 import { formatDate, formatPrice } from "@/lib/format";
-import { inputClass } from "@/components/ui/Field";
 
 export const metadata = { title: "Bookings" };
 
@@ -11,82 +15,107 @@ const STATUSES = ["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED", "EXPIRED"] a
 
 async function BookingsTable({ searchParams }: { searchParams: PageProps<"/admin/bookings">["searchParams"] }) {
   const sp = await searchParams;
-  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-  const status = one(sp.status);
-  const search = one(sp.q);
-  const page = Number(one(sp.page) ?? 1) || 1;
-  const { data, meta } = await getAdminBookings({ status, search, page });
+  const current = { status: one(sp.status), q: one(sp.q), departureId: one(sp.departureId) };
+  const page = Math.max(1, Number(one(sp.page) ?? 1) || 1);
+  const { data, meta } = await getAdminBookings({ status: current.status, search: current.q, departureId: current.departureId, page });
 
-  const link = (patch: Record<string, string | undefined>) => {
-    const qs = new URLSearchParams();
-    const merged = { status, q: search, ...patch };
-    for (const [k, v] of Object.entries(merged)) if (v) qs.set(k, v);
-    return `/admin/bookings${qs.size ? `?${qs}` : ""}`;
-  };
+  const departureNote = current.departureId && (
+    <p className="mb-3 text-sm text-muted-foreground">
+      Showing one departure ·{" "}
+      <Link href={listHref("/admin/bookings", current, { departureId: undefined })} className="underline underline-offset-4">show all</Link>
+    </p>
+  );
+  if (data.length === 0) return <>{departureNote}<EmptyState>No bookings found.</EmptyState></>;
 
   return (
     <>
-      <div className="mt-6 flex flex-wrap items-center gap-2">
-        <Link href={link({ status: undefined, page: undefined })} className={`rounded-full border px-3 py-1 text-sm ${!status ? "border-forest bg-forest text-paper" : "border-line"}`}>All</Link>
-        {STATUSES.map((s) => (
-          <Link key={s} href={link({ status: s, page: undefined })} className={`rounded-full border px-3 py-1 text-sm ${status === s ? "border-forest bg-forest text-paper" : "border-line"}`}>
-            {bookingStatusLabel[s]}
-          </Link>
-        ))}
-        <form action="/admin/bookings" className="ml-auto flex gap-2">
-          {status && <input type="hidden" name="status" value={status} />}
-          <input name="q" defaultValue={search} placeholder="Ref, phone or name" aria-label="Search bookings" className={`${inputClass} h-10 py-2`} />
-        </form>
-      </div>
-
-      <div className="mt-6 overflow-x-auto">
-        <table className="w-full min-w-[820px] text-left text-sm">
-          <thead className="border-b border-line text-xs uppercase tracking-[0.15em] text-stone">
-            <tr>
-              <th className="py-3 pr-4">Ref</th>
-              <th className="py-3 pr-4">Customer</th>
-              <th className="py-3 pr-4">Trip</th>
-              <th className="py-3 pr-4">Departure</th>
-              <th className="py-3 pr-4">Pax</th>
-              <th className="py-3 pr-4">Total / paid</th>
-              <th className="py-3 pr-4">Status</th>
-              <th className="py-3 pr-4">Source</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
+      {departureNote}
+      <div className="rounded-lg border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Ref</TableHead>
+              <TableHead>Customer</TableHead>
+              <TableHead className="hidden md:table-cell">Trip</TableHead>
+              <TableHead>Departure</TableHead>
+              <TableHead className="hidden sm:table-cell">Pax</TableHead>
+              <TableHead>Total / paid</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="hidden lg:table-cell">Source</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {data.map((b) => (
-              <tr key={b.id}>
-                <td className="py-3 pr-4"><Link href={`/admin/bookings/${b.id}`} className="font-medium underline underline-offset-4">{b.reference}</Link></td>
-                <td className="py-3 pr-4">{b.contactName}<span className="block text-xs text-stone">+{b.contactPhone}</span></td>
-                <td className="py-3 pr-4">{b.trip.title}</td>
-                <td className="py-3 pr-4">{formatDate(b.departure.startDate)}</td>
-                <td className="py-3 pr-4">{b.travellersCount}</td>
-                <td className="py-3 pr-4">{formatPrice(b.totalAmountPaise / 100)}<span className="block text-xs text-stone">{formatPrice(b.amountPaidPaise / 100)} paid</span></td>
-                <td className="py-3 pr-4">{bookingStatusLabel[b.status]}</td>
-                <td className="py-3 pr-4 text-xs">{b.source.toLowerCase()}{b.utm.campaign ? ` · ${b.utm.campaign}` : ""}</td>
-              </tr>
+              <TableRow key={b.id} className="relative">
+                <TableCell>
+                  {/* the link covers the whole row */}
+                  <Link href={`/admin/bookings/${b.id}`} className="font-medium after:absolute after:inset-0 hover:underline">
+                    {b.reference}
+                  </Link>
+                </TableCell>
+                <TableCell>{b.contactName}<span className="block text-xs text-muted-foreground">+{b.contactPhone}</span></TableCell>
+                <TableCell className="hidden max-w-56 truncate md:table-cell">{b.trip.title}</TableCell>
+                <TableCell>{formatDate(b.departure.startDate)}</TableCell>
+                <TableCell className="hidden sm:table-cell">{b.travellersCount}</TableCell>
+                <TableCell className="tabular-nums">
+                  {formatPrice(b.totalAmountPaise / 100)}
+                  <span className="block text-xs text-muted-foreground">{formatPrice(b.amountPaidPaise / 100)} paid</span>
+                </TableCell>
+                <TableCell><Tone tone={bookingTone[b.status]}>{bookingStatusLabel[b.status]}</Tone></TableCell>
+                <TableCell className="hidden text-xs lg:table-cell">
+                  {b.source.toLowerCase()}{b.utm.campaign ? ` · ${b.utm.campaign}` : ""}
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-        {data.length === 0 && <p className="py-10 text-center text-stone">No bookings found.</p>}
+          </TableBody>
+        </Table>
       </div>
-
-      {meta.totalPages > 1 && (
-        <nav aria-label="Pages" className="mt-6 flex items-center gap-4 text-sm">
-          {page > 1 && <Link href={link({ page: String(page - 1) })} className="underline">← Previous</Link>}
-          <span className="text-stone">Page {meta.page} of {meta.totalPages} · {meta.total} bookings</span>
-          {page < meta.totalPages && <Link href={link({ page: String(page + 1) })} className="underline">Next →</Link>}
-        </nav>
-      )}
+      <AdminPagination
+        page={meta.page}
+        totalPages={meta.totalPages}
+        total={meta.total}
+        noun="booking"
+        href={(p) => listHref("/admin/bookings", current, { page: p })}
+      />
     </>
   );
+}
+
+async function NewBooking() {
+  const trips = await getAdminTrips();
+  const today = new Date().toISOString().slice(0, 10);
+  const bookable = trips
+    .filter((t) => t.status !== "ARCHIVED")
+    .map((t) => ({
+      id: t.id,
+      title: t.title,
+      departures: t.departures
+        .filter((d) => d.status === "SCHEDULED" && d.startDate >= today)
+        .sort((a, b) => a.startDate.localeCompare(b.startDate))
+        .map((d) => ({ id: d.id, startDate: d.startDate, seatsLeft: d.seatsAvailable, pricePaise: d.pricePaise })),
+    }));
+  return <NewBookingButton trips={bookable} />;
 }
 
 export default function AdminBookings(props: PageProps<"/admin/bookings">) {
   return (
     <>
-      <h1 className="font-serif text-4xl">Bookings</h1>
-      <Suspense fallback={<div className="mt-8 h-60" aria-busy />}>
+      <PageTitle
+        title="Bookings"
+        description="Confirm, record payments, cancel and follow up."
+        actions={
+          <Suspense fallback={<Button disabled>New booking</Button>}>
+            <NewBooking />
+          </Suspense>
+        }
+      />
+      <Suspense fallback={<div className="mb-4 h-9" />}>
+        <ListFilters
+          searchPlaceholder="Ref, phone or name"
+          filters={[{ name: "status", label: "Statuses", options: STATUSES.map((s) => ({ value: s, label: bookingStatusLabel[s] })) }]}
+        />
+      </Suspense>
+      <Suspense fallback={<TableSkeleton cols={7} />}>
         <BookingsTable searchParams={props.searchParams} />
       </Suspense>
     </>

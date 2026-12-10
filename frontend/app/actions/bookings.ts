@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { updateTag } from "next/cache";
 import { api, ApiError } from "@/lib/api/client";
+import { getClientIp } from "@/lib/client-ip";
 import { CacheTags } from "@/lib/api/config";
 import type { ApiBooking } from "@/lib/api/types";
 import { getFreshAccessToken } from "@/lib/auth";
@@ -37,6 +38,7 @@ export async function createBookingAction(input: CreateBookingInput): Promise<Cr
     const booking = await api<ApiBooking>("/bookings", {
       method: "POST",
       token,
+      clientIp: await getClientIp(),
       body: {
         departureId: input.departureId,
         travellersCount: input.travellers,

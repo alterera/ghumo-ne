@@ -18,6 +18,15 @@ import {
  * 2. Guards private areas (optimistic — the API enforces access on every call).
  * 3. Remembers which ad brought the visitor (utm_* parameters, first touch, 30 days).
  */
+/** Lets the API rate-limit refreshes per visitor instead of per Vercel server (see lib/api/client.ts). */
+function forwardedFor(request: NextRequest): Record<string, string> {
+  const secret = process.env.INTERNAL_API_SECRET;
+  if (!secret) return {};
+  const ip =
+    request.headers.get("x-real-ip")?.trim() || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return ip ? { "x-internal-secret": secret, "x-client-ip": ip } : { "x-internal-secret": secret };
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   let access = request.cookies.get(ACCESS_COOKIE)?.value;
@@ -29,7 +38,7 @@ export async function proxy(request: NextRequest) {
     try {
       const res = await fetch(`${API_URL}/v1/auth/refresh`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...forwardedFor(request) },
         body: JSON.stringify({ refreshToken: refresh }),
         signal: AbortSignal.timeout(5_000),
       });
@@ -55,7 +64,13 @@ export async function proxy(request: NextRequest) {
   const isPrivate = isAdminArea || pathname.startsWith("/account");
 
   let response: NextResponse;
-  if (isPrivate && !claims) {
+  if (pathname === "/login" && claims) {
+    // Already signed in: skip the login form.
+    const next = request.nextUrl.searchParams.get("next");
+    const home = claims.role === "CUSTOMER" ? "/account" : "/admin";
+    const safe = next && next.startsWith("/") && !next.startsWith("//") ? next : home;
+    response = NextResponse.redirect(new URL(safe, request.url));
+  } else if (isPrivate && !claims) {
     const url = new URL("/login", request.url);
     url.searchParams.set("next", pathname + search);
     response = NextResponse.redirect(url);

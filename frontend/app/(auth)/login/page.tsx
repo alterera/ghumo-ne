@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 async function Form({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
   const sp = await searchParams;
   const raw = Array.isArray(sp.next) ? sp.next[0] : sp.next;
-  // only allow same-site relative redirects
-  const next = raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/account";
+  // only allow same-site relative redirects; the server picks a role-based home otherwise
+  const next = raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : null;
   return <LoginFlow next={next} />;
 }
 

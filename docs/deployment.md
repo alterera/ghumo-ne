@@ -105,6 +105,9 @@ R2_PUBLIC_BASE_URL=https://assets.ghumone.com
 
 FRONTEND_REVALIDATE_URL=https://www.ghumone.com/api/revalidate
 FRONTEND_REVALIDATE_SECRET=<same value as REVALIDATE_SECRET on Vercel>
+
+# Same value as INTERNAL_API_SECRET on Vercel: rate limits then apply per visitor, not per Vercel server
+INTERNAL_API_SECRET=<openssl rand -hex 32>
 ```
 
 ### 4. Nginx + TLS
@@ -171,7 +174,8 @@ so every migration must stay compatible with the previous release
 - Root Directory: `frontend` · Framework: Next.js
 - Environment variables: `NEXT_PUBLIC_SITE_URL=https://www.ghumone.com`,
   `NEXT_PUBLIC_API_URL=https://api.ghumone.com`, `NEXT_PUBLIC_ASSETS_URL=https://assets.ghumone.com`,
-  `REVALIDATE_SECRET=<same as FRONTEND_REVALIDATE_SECRET>`
+  `REVALIDATE_SECRET=<same as FRONTEND_REVALIDATE_SECRET>`,
+  `INTERNAL_API_SECRET=<same as INTERNAL_API_SECRET in the API .env>` (server-only, never `NEXT_PUBLIC_`)
 - Domains: `www.ghumone.com` (primary) and `ghumone.com` (redirects to www)
 
 ## Media on Cloudflare R2
@@ -193,7 +197,9 @@ credentials are needed. To test R2 locally, use a separate dev bucket and token 
 2. **R2 → Manage API tokens → Create API token**: permission **Object Read & Write**, applied to
    **specific bucket `ghumo-ne` only**. Copy the Access Key ID, Secret Access Key and the S3 endpoint
    (`https://<account-id>.r2.cloudflarestorage.com`) into the server `.env` (see step 3 above).
-3. Upload the site photo(s) in the bucket browser: `frontend/public/hero.jpg` → `site/hero.jpg`.
+3. Upload the home-page hero photo in the bucket browser as **`site/hero.jpg`** (exact path, lowercase).
+   The original file was removed from the repo; recover it with
+   `git show 6e31047:frontend/public/hero.jpg > hero.jpg`, or upload any new landscape photo (≥1920px wide).
 
 ### Moving images from the old disk folder (once)
 

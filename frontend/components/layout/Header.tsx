@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { ButtonLink } from "@/components/ui/Button";
+import { useSessionUser } from "./SessionProvider";
+import { MobileUserLinks, UserMenu } from "./UserMenu";
 
 const nav = [
   { href: "/trips", label: "Trips" },
@@ -11,6 +13,24 @@ const nav = [
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ];
+
+function LoginLink() {
+  return (
+    <Link href="/login" className="text-sm tracking-wide hover:opacity-70">
+      Log in
+    </Link>
+  );
+}
+
+function DesktopAuth() {
+  const user = useSessionUser();
+  return user ? <UserMenu user={user} /> : <LoginLink />;
+}
+
+function MobileAuth({ onNavigate }: { onNavigate: () => void }) {
+  const user = useSessionUser();
+  return <MobileUserLinks user={user} onNavigate={onNavigate} />;
+}
 
 export function Header() {
   const pathname = usePathname();
@@ -68,9 +88,9 @@ export function Header() {
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
-          <Link href="/login" className="text-sm tracking-wide hover:opacity-70">
-            Log in
-          </Link>
+          <Suspense fallback={<LoginLink />}>
+            <DesktopAuth />
+          </Suspense>
           <ButtonLink href="/book" variant="primary" className="!py-2.5">
             Book a trip
           </ButtonLink>
@@ -105,7 +125,7 @@ export function Header() {
         className="fixed inset-x-0 top-16 h-[calc(100dvh-4rem)] bg-paper text-ink md:hidden"
       >
         <nav aria-label="Mobile" className="flex flex-col gap-1 p-6">
-          {[...nav, { href: "/login", label: "Log in" }].map((n) => (
+          {nav.map((n) => (
             <Link
               key={n.href}
               href={n.href}
@@ -115,6 +135,9 @@ export function Header() {
               {n.label}
             </Link>
           ))}
+          <Suspense fallback={null}>
+            <MobileAuth onNavigate={() => setOpen(false)} />
+          </Suspense>
           <ButtonLink href="/book" onClick={() => setOpen(false)} className="mt-6">
             Book a trip
           </ButtonLink>

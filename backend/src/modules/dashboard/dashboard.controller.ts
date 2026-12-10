@@ -30,6 +30,8 @@ export class DashboardController {
       newEnquiries,
       revenue,
       upcoming,
+      customers,
+      subscribers,
     ] = await this.prisma.$transaction([
       this.prisma.trip.count({ where: { status: 'PUBLISHED' } }),
       this.prisma.booking.count({ where: { status: 'PENDING' } }),
@@ -50,6 +52,8 @@ export class DashboardController {
         take: 10,
         include: { trip: { select: { title: true, slug: true } } },
       }),
+      this.prisma.user.count({ where: { role: 'CUSTOMER' } }),
+      this.prisma.whatsappSubscriber.count({ where: { unsubscribedAt: null } }),
     ]);
 
     return {
@@ -59,6 +63,8 @@ export class DashboardController {
         confirmedThisMonth,
         newEnquiries,
         revenueThisMonthPaise: revenue._sum.amountPaise ?? 0,
+        customers,
+        subscribers,
         upcomingDepartures: upcoming.map((d) => ({
           id: d.id,
           trip: d.trip,

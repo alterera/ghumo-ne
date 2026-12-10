@@ -88,6 +88,16 @@ export class AdminTripsController {
   @Delete('trips/:id')
   @Roles('ADMIN')
   @ApiOperation({
+    summary:
+      'Delete a trip that was never booked; trips with bookings are archived instead',
+  })
+  async remove(@Param('id', ParseUUIDPipe) id: string) {
+    return { data: await this.trips.remove(id) };
+  }
+
+  @Post('trips/:id/archive')
+  @Roles('ADMIN')
+  @ApiOperation({
     summary: 'Archive a trip (hidden from the site, kept for bookings)',
   })
   async archive(@Param('id', ParseUUIDPipe) id: string) {

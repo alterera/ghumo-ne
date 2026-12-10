@@ -60,6 +60,8 @@ export type ApiDestination = {
   description: string;
   imageUrl: string;
   map: { x: number; y: number } | null;
+  sortOrder?: number;
+  isPublished?: boolean;
 };
 
 export type ApiTestimonial = {
@@ -136,6 +138,8 @@ export type ApiDashboardSummary = {
   confirmedThisMonth: number;
   newEnquiries: number;
   revenueThisMonthPaise: number;
+  customers: number;
+  subscribers: number;
   upcomingDepartures: {
     id: string;
     trip: { title: string; slug: string };
@@ -143,4 +147,43 @@ export type ApiDashboardSummary = {
     seatsTotal: number;
     seatsBooked: number;
   }[];
+};
+
+export type ApiPage<T> = { data: T[]; meta: { total: number; page: number; limit: number; totalPages: number } };
+
+export type UserRole = "CUSTOMER" | "STAFF" | "ADMIN";
+
+export type ApiAdminUser = {
+  id: string;
+  phone: string;
+  name: string | null;
+  email: string | null;
+  role: UserRole;
+  isActive: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+  bookingsCount: number;
+};
+
+export type ApiSubscriber = {
+  id: string;
+  phone: string;
+  name: string | null;
+  source: string;
+  consentAt: string;
+  unsubscribedAt: string | null;
+  createdAt: string;
+};
+
+export type EnquiryStatus = "NEW" | "CONTACTED" | "CLOSED";
+
+export type ApiEnquiry = {
+  id: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  message: string;
+  status: EnquiryStatus;
+  createdAt: string;
+  trip: { slug: string; title: string } | null;
 };

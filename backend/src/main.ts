@@ -8,6 +8,7 @@ import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { resolve } from 'node:path';
 import { AppModule } from './app.module.js';
+import { clientIpMiddleware } from './common/middleware/client-ip.middleware.js';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -18,6 +19,8 @@ async function bootstrap() {
   app.useLogger(app.get(Logger));
   // Behind Nginx on the same host: trust it for the client IP (rate limits, audit).
   app.set('trust proxy', 'loopback');
+  // Requests from the website's servers forward the real visitor IP (shared secret).
+  app.use(clientIpMiddleware(config.get<string>('INTERNAL_API_SECRET')));
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(compression());

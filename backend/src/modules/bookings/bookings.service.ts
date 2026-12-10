@@ -172,6 +172,11 @@ export class BookingsService {
       where.OR = [
         { reference: { equals: term.toUpperCase() } },
         { contactName: { contains: term, mode: 'insensitive' } },
+        {
+          departure: {
+            trip: { title: { contains: term, mode: 'insensitive' } },
+          },
+        },
         ...(phone ? [{ contactPhone: phone }] : []),
       ];
     }

@@ -65,7 +65,7 @@ Responses: `{ data }` or `{ data, meta }` for lists. Errors: `{ statusCode, erro
 | Auth | `POST /auth/otp/request` · `POST /auth/otp/verify` · `POST /auth/refresh` · `POST /auth/logout` |
 | Catalogue | `GET /destinations[/:slug]` · `GET /trips[/:slug]` · `GET /departures/upcoming` · `GET /testimonials` · `POST /enquiries` |
 | Customer | `GET/PATCH /users/me` · `POST /bookings` · `GET /bookings[/:reference]` · `POST /bookings/:reference/cancel` |
-| Admin | `/admin/dashboard/summary` · `/admin/trips` · `/admin/departures/:id` · `/admin/destinations` · `/admin/bookings` · `/admin/bookings/:id/payments` · `/admin/enquiries` · `/admin/testimonials` · `/admin/uploads/images` |
+| Admin | `/admin/dashboard/summary` · `/admin/trips` · `/admin/departures/:id` · `/admin/destinations` · `/admin/bookings` · `/admin/bookings/:id/payments` · `/admin/enquiries` · `/admin/testimonials` · `/admin/uploads/images` · `/admin/users` · `/admin/subscribers` |
 
 ## Booking rules
 

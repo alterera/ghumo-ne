@@ -1,31 +1,38 @@
-import Link from "next/link";
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { AdminMobileNav, AdminSidebar } from "@/components/admin/AdminNav";
+import { AdminUserMenu } from "@/components/admin/AdminUserMenu";
+import { TooltipProvider } from "@/components/shadcn/tooltip";
+import { requireStaff } from "@/lib/admin";
 
 export const metadata: Metadata = {
   title: { default: "Admin", template: "%s | Admin" },
   robots: { index: false, follow: false },
 };
 
-const nav = [
-  { href: "/admin", label: "Dashboard" },
-  { href: "/admin/bookings", label: "Bookings" },
-  { href: "/admin/trips", label: "Trips" },
-  { href: "/admin/trips/new", label: "New trip" },
-];
+async function CurrentUser() {
+  const session = await requireStaff();
+  return <AdminUserMenu phone={session.phone} role={session.role} />;
+}
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[220px_1fr]">
-      <aside className="bg-forest p-6 text-paper">
-        <Link href="/admin" className="font-serif text-xl font-semibold">Ghumo Admin</Link>
-        <nav aria-label="Admin" className="mt-8 flex flex-wrap gap-5 text-sm md:flex-col md:gap-3">
-          {nav.map((n) => (
-            <Link key={n.href} href={n.href} className="hover:text-ochre">{n.label}</Link>
-          ))}
-          <Link href="/" className="text-paper/60 hover:text-paper md:mt-8">← View site</Link>
-        </nav>
-      </aside>
-      <main id="main" className="p-6 md:p-10">{children}</main>
-    </div>
+    <TooltipProvider>
+      <div className="min-h-screen bg-background md:grid md:grid-cols-[240px_1fr]">
+        <AdminSidebar />
+        <div className="min-w-0">
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background/90 px-4 backdrop-blur md:px-8">
+            <AdminMobileNav />
+            <span className="font-serif text-lg md:hidden">Ghumo Admin</span>
+            <div className="ml-auto">
+              <Suspense fallback={<div className="h-9 w-9 rounded-full bg-muted" />}>
+                <CurrentUser />
+              </Suspense>
+            </div>
+          </header>
+          <main id="main" className="p-4 md:p-8">{children}</main>
+        </div>
+      </div>
+    </TooltipProvider>
   );
 }

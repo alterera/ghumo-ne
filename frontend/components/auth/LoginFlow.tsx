@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, inputClass } from "@/components/ui/Field";
 import { requestOtpAction, verifyOtpAction } from "@/app/actions/auth";
 
-export function LoginFlow({ next }: { next: string }) {
+export function LoginFlow({ next }: { next: string | null }) {
   const router = useRouter();
   const [stage, setStage] = useState<"phone" | "otp">("phone");
   const [phone, setPhone] = useState("");
@@ -40,13 +40,16 @@ export function LoginFlow({ next }: { next: string }) {
     if (value.length < 6 || busy) return;
     setError("");
     setBusy(true);
-    const res = await verifyOtpAction(phone, value);
+    const res = await verifyOtpAction(phone, value, next);
     if (!res.ok) {
       setBusy(false);
       setCode("");
-      return setError(res.error ?? "Verification failed.");
+      return setError(res.error);
     }
-    router.replace(next);
+    toast.success("You're signed in");
+    // The session cookies were set by the Server Action; refresh so the header and
+    // every cached segment re-render as signed in.
+    router.replace(res.redirectTo);
     router.refresh();
   }
 

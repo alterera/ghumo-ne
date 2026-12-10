@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { randomUUID } from 'node:crypto';
 import { LoggerModule } from 'nestjs-pino';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
+import { AppThrottlerGuard } from './common/guards/app-throttler.guard.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
 import { AppConfigModule } from './config/config.module.js';
@@ -18,6 +19,7 @@ import { HealthModule } from './modules/health/health.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { RevalidationModule } from './modules/revalidation/revalidation.module.js';
+import { SubscribersModule } from './modules/subscribers/subscribers.module.js';
 import { StorageModule } from './modules/storage/storage.module.js';
 import { TestimonialsModule } from './modules/testimonials/testimonials.module.js';
 import { TripsModule } from './modules/trips/trips.module.js';
@@ -74,13 +76,14 @@ const isDev = process.env.NODE_ENV !== 'production';
     PaymentsModule,
     EnquiriesModule,
     TestimonialsModule,
+    SubscribersModule,
     StorageModule,
     UploadsModule,
     DashboardModule,
   ],
   providers: [
     // Order matters: rate-limit first, then authenticate, then authorise.
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: AppThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_FILTER, useClass: HttpExceptionFilter },

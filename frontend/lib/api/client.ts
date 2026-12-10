@@ -18,14 +18,29 @@ type Options = {
   token?: string;
   /** Abort after this many ms (default 10s). */
   timeoutMs?: number;
+  /** The visitor's IP (see lib/client-ip.ts), so the API rate-limits per visitor. */
+  clientIp?: string;
 };
+
+/**
+ * Headers proving the call comes from our own servers. INTERNAL_API_SECRET is a server-only
+ * variable (no NEXT_PUBLIC_ prefix), so it never reaches the browser.
+ */
+export function internalHeaders(clientIp?: string): Record<string, string> {
+  const secret = process.env.INTERNAL_API_SECRET;
+  if (!secret) return {};
+  return clientIp ? { "x-internal-secret": secret, "x-client-ip": clientIp } : { "x-internal-secret": secret };
+}
 
 /**
  * Server-side fetch to the API. Unwraps `{ data }`, throws ApiError with the API's
  * human-readable message on failure. Never call from client components.
  */
-export async function api<T>(path: string, { method = "GET", body, token, timeoutMs = 10_000 }: Options = {}): Promise<T> {
-  const headers: Record<string, string> = { accept: "application/json" };
+export async function api<T>(
+  path: string,
+  { method = "GET", body, token, timeoutMs = 10_000, clientIp }: Options = {},
+): Promise<T> {
+  const headers: Record<string, string> = { accept: "application/json", ...internalHeaders(clientIp) };
   if (body !== undefined) headers["content-type"] = "application/json";
   if (token) headers.authorization = `Bearer ${token}`;
 
@@ -57,7 +72,7 @@ export async function api<T>(path: string, { method = "GET", body, token, timeou
 /** For list endpoints that return `{ data, meta }`. */
 export async function apiPage<T>(path: string, token: string) {
   const res = await fetch(`${API_URL}/v1${path}`, {
-    headers: { accept: "application/json", authorization: `Bearer ${token}` },
+    headers: { accept: "application/json", authorization: `Bearer ${token}`, ...internalHeaders() },
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });

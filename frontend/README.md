@@ -29,3 +29,11 @@ npm run dev                  # http://localhost:3000
 | `components/ui/Photo.tsx` | Renders uploaded images, or `tone:*` placeholder scenes when a trip has no photos |
 
 Conventions: see [`../CONTRIBUTING.md`](../CONTRIBUTING.md).
+
+## UI components
+
+- `components/ui/*` — the public site's own primitives (Button, Field, Photo).
+- `components/shadcn/*` — [shadcn/ui](https://ui.shadcn.com) components used by the admin panel, themed with the
+  brand tokens in `app/globals.css`. Add more with `npx shadcn@latest add <name>` (`components.json` points the
+  CLI here; it must not write to `components/ui`, which would clash with `Button.tsx` on Windows).
+- Media is served from Cloudflare R2 (`NEXT_PUBLIC_ASSETS_URL`); reference our own files with `assetUrl()`.

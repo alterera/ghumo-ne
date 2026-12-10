@@ -94,6 +94,9 @@ export const envValidationSchema = Joi.object({
     otherwise: Joi.optional().allow(''),
   }),
 
+  // Shared with the website (Vercel) so it can forward each visitor's real IP.
+  INTERNAL_API_SECRET: Joi.string().min(32).optional().allow(''),
+
   THROTTLE_TTL_MS: Joi.number().integer().default(60_000),
   THROTTLE_LIMIT: Joi.number().integer().default(120),
 });

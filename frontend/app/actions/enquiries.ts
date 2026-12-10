@@ -1,6 +1,7 @@
 "use server";
 
 import { api, ApiError } from "@/lib/api/client";
+import { getClientIp } from "@/lib/client-ip";
 
 export async function submitEnquiryAction(input: {
   name: string;
@@ -19,6 +20,7 @@ export async function submitEnquiryAction(input: {
         message: input.message.trim(),
         tripSlug: input.tripSlug,
       },
+      clientIp: await getClientIp(),
     });
     return { ok: true };
   } catch (err) {

@@ -247,7 +247,29 @@ export class TripsService {
     return toAdminTrip(trip);
   }
 
-  /** Trips with bookings are archived, never deleted. */
+  /**
+   * Deletes a trip that has never been booked. Trips with bookings are archived instead
+   * (hidden from the site, kept for booking history).
+   */
+  async remove(id: string): Promise<{ deleted: boolean }> {
+    const trip = await this.prisma.trip.findUnique({
+      where: { id },
+      select: { slug: true },
+    });
+    if (!trip) throw new NotFoundException('Trip not found');
+    const bookings = await this.prisma.booking.count({
+      where: { departure: { tripId: id } },
+    });
+    if (bookings > 0) {
+      await this.archive(id);
+      return { deleted: false };
+    }
+    await this.prisma.trip.delete({ where: { id } });
+    this.revalidateTrip(trip.slug);
+    return { deleted: true };
+  }
+
+  /** Hides a trip from the site without touching its bookings. */
   async archive(id: string) {
     const trip = await this.prisma.trip.update({
       where: { id },

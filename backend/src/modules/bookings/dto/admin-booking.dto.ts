@@ -71,7 +71,7 @@ export class ListBookingsQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional() @IsOptional() @IsUUID() departureId?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() tripId?: string;
 
-  @ApiPropertyOptional({ description: 'Reference, phone or name' })
+  @ApiPropertyOptional({ description: 'Reference, phone, name or trip title' })
   @IsOptional()
   @IsString()
   @MaxLength(100)

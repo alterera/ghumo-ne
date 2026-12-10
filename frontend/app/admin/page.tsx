@@ -1,66 +1,98 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ButtonLink } from "@/components/ui/Button";
+import { BellRing, CalendarCheck, Compass, IndianRupee, MessageSquareText, Plus, Users } from "lucide-react";
+import { Button } from "@/components/shadcn/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/shadcn/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
+import { EmptyState, PageTitle, StatsSkeleton, TableSkeleton } from "@/components/admin/ui";
 import { getDashboardSummary } from "@/lib/admin";
 import { formatDate, formatPrice } from "@/lib/format";
 
 async function Summary() {
   const s = await getDashboardSummary();
   const stats = [
-    ["Pending bookings", s.pendingBookings, "/admin/bookings?status=PENDING"],
-    ["Confirmed this month", s.confirmedThisMonth, "/admin/bookings?status=CONFIRMED"],
-    ["Collected this month", formatPrice(s.revenueThisMonthPaise / 100), null],
-    ["New enquiries", s.newEnquiries, null],
-    ["Published trips", s.publishedTrips, "/admin/trips"],
-  ] as const;
+    { label: "Pending bookings", value: s.pendingBookings, href: "/admin/bookings?status=PENDING", icon: CalendarCheck },
+    { label: "Confirmed this month", value: s.confirmedThisMonth, href: "/admin/bookings?status=CONFIRMED", icon: CalendarCheck },
+    { label: "Collected this month", value: formatPrice(s.revenueThisMonthPaise / 100), href: null, icon: IndianRupee },
+    { label: "Published trips", value: s.publishedTrips, href: "/admin/trips", icon: Compass },
+    { label: "Customers", value: s.customers, href: "/admin/users?role=CUSTOMER", icon: Users },
+    { label: "WhatsApp subscribers", value: s.subscribers, href: "/admin/subscribers", icon: BellRing },
+    { label: "New enquiries", value: s.newEnquiries, href: "/admin/enquiries?status=NEW", icon: MessageSquareText },
+  ];
 
   return (
     <>
-      <dl className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {stats.map(([label, value, href]) => (
-          <div key={label} className="rounded-sm border border-line bg-paper-2 p-5">
-            <dt className="text-xs uppercase tracking-[0.2em] text-stone">{label}</dt>
-            <dd className="mt-1 font-serif text-3xl">
-              {href ? <Link href={href} className="hover:text-ochre-dark">{value}</Link> : value}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {stats.map(({ label, value, href, icon: Icon }) => {
+          const card = (
+            <Card className="h-full gap-2 py-5 transition-colors hover:border-forest/40">
+              <CardHeader className="flex flex-row items-center justify-between px-5">
+                <CardTitle className="text-xs font-medium uppercase tracking-[0.15em] text-muted-foreground">{label}</CardTitle>
+                <Icon className="h-4 w-4 text-muted-foreground" aria-hidden />
+              </CardHeader>
+              <CardContent className="px-5 font-serif text-3xl">{value}</CardContent>
+            </Card>
+          );
+          return href ? <Link key={label} href={href}>{card}</Link> : <div key={label}>{card}</div>;
+        })}
+      </div>
 
-      <h2 className="mt-12 font-serif text-2xl">Departures in the next 30 days</h2>
+      <h2 className="mb-3 mt-10 font-serif text-2xl">Departures in the next 30 days</h2>
       {s.upcomingDepartures.length === 0 ? (
-        <p className="mt-3 text-stone">No departures scheduled.</p>
+        <EmptyState>No departures scheduled.</EmptyState>
       ) : (
-        <table className="mt-4 w-full min-w-[520px] text-left text-sm">
-          <thead className="border-b border-line text-xs uppercase tracking-[0.15em] text-stone">
-            <tr><th className="py-3 pr-4">Date</th><th className="py-3 pr-4">Trip</th><th className="py-3 pr-4">Seats booked</th></tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {s.upcomingDepartures.map((d) => (
-              <tr key={d.id}>
-                <td className="py-3 pr-4">{formatDate(d.startDate)}</td>
-                <td className="py-3 pr-4">{d.trip.title}</td>
-                <td className="py-3 pr-4">{d.seatsBooked} / {d.seatsTotal}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="rounded-lg border bg-card">
+          <Table>
+            <TableHeader>
+              <TableRow><TableHead>Date</TableHead><TableHead>Trip</TableHead><TableHead>Seats booked</TableHead><TableHead /></TableRow>
+            </TableHeader>
+            <TableBody>
+              {s.upcomingDepartures.map((d) => (
+                <TableRow key={d.id}>
+                  <TableCell>{formatDate(d.startDate)}</TableCell>
+                  <TableCell className="font-medium">{d.trip.title}</TableCell>
+                  <TableCell>
+                    <SeatBar booked={d.seatsBooked} total={d.seatsTotal} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Link href={`/admin/bookings?departureId=${d.id}`} className="text-sm underline underline-offset-4">Bookings</Link>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       )}
     </>
+  );
+}
+
+function SeatBar({ booked, total }: { booked: number; total: number }) {
+  const pct = total ? Math.round((booked / total) * 100) : 0;
+  return (
+    <div className="flex items-center gap-3">
+      <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
+        <div className="h-full rounded-full bg-forest" style={{ width: `${pct}%` }} />
+      </div>
+      <span className="text-sm tabular-nums">{booked} / {total}</span>
+    </div>
   );
 }
 
 export default function AdminHome() {
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-serif text-4xl">Dashboard</h1>
-        <div className="flex gap-3">
-          <ButtonLink href="/admin/bookings">Bookings</ButtonLink>
-          <ButtonLink href="/admin/trips/new" variant="outline">Create a trip</ButtonLink>
-        </div>
-      </div>
-      <Suspense fallback={<div className="mt-8 h-40" aria-busy />}>
+      <PageTitle
+        title="Dashboard"
+        description="Today at a glance."
+        actions={
+          <>
+            <Button asChild variant="outline"><Link href="/admin/bookings">Bookings</Link></Button>
+            <Button asChild><Link href="/admin/trips/new"><Plus /> New trip</Link></Button>
+          </>
+        }
+      />
+      <Suspense fallback={<><StatsSkeleton count={8} /><div className="mt-10"><TableSkeleton rows={4} cols={4} /></div></>}>
         <Summary />
       </Suspense>
     </>

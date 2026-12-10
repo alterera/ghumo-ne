@@ -1,6 +1,8 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { api, ApiError } from "./api/client";
+import { getClientIp } from "./client-ip";
 import type { ApiTokenPair, ApiUser } from "./api/types";
 import { ACCESS_COOKIE, REFRESH_COOKIE, isExpiring, readClaims, sessionCookies } from "./session-cookies";
 
@@ -17,7 +19,7 @@ const PHONE_RE = /^[6-9]\d{9}$/;
 export async function sendOtp(phone: string): Promise<{ ok: boolean; error?: string }> {
   if (!PHONE_RE.test(phone)) return { ok: false, error: "Enter a valid 10-digit mobile number." };
   try {
-    await api("/auth/otp/request", { method: "POST", body: { phone } });
+    await api("/auth/otp/request", { method: "POST", body: { phone }, clientIp: await getClientIp() });
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof ApiError ? err.message : "Could not send the code." };
@@ -32,6 +34,7 @@ export async function verifyOtp(
     const result = await api<ApiTokenPair & { user: ApiUser }>("/auth/otp/verify", {
       method: "POST",
       body: { phone, code },
+      clientIp: await getClientIp(),
     });
     await storeTokens(result);
     return { ok: true, user: result.user };
@@ -44,7 +47,7 @@ export async function verifyOtp(
  * The current session, read from the access-token cookie.
  * proxy.ts refreshes the token before pages render, so an expired token here means "signed out".
  */
-export async function getSession(): Promise<Session | null> {
+export const getSession = cache(async (): Promise<Session | null> => {
   const jar = await cookies();
   const token = jar.get(ACCESS_COOKIE)?.value;
   if (!token || isExpiring(token, 0)) return null;
@@ -55,6 +58,11 @@ export async function getSession(): Promise<Session | null> {
     role: claims.role,
     accessToken: token,
   };
+});
+
+/** Where to send someone right after they sign in, when no page was requested. */
+export function homeFor(role: Session["role"]): string {
+  return role === "CUSTOMER" ? "/account" : "/admin";
 }
 
 /**
@@ -69,7 +77,11 @@ export async function getFreshAccessToken(): Promise<string | null> {
   const refresh = jar.get(REFRESH_COOKIE)?.value;
   if (!refresh) return null;
   try {
-    const tokens = await api<ApiTokenPair>("/auth/refresh", { method: "POST", body: { refreshToken: refresh } });
+    const tokens = await api<ApiTokenPair>("/auth/refresh", {
+      method: "POST",
+      body: { refreshToken: refresh },
+      clientIp: await getClientIp(),
+    });
     await storeTokens(tokens);
     return tokens.accessToken;
   } catch {
