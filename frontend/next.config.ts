@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const apiUrl = new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000");
+const assetsUrl = new URL(process.env.NEXT_PUBLIC_ASSETS_URL ?? "https://assets.ghumone.com");
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -20,8 +21,15 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   images: {
-    // Trip and destination photos uploaded through the admin panel live on the API host.
     remotePatterns: [
+      // All media lives in Cloudflare R2, served from its custom domain.
+      {
+        protocol: assetsUrl.protocol.replace(":", "") as "http" | "https",
+        hostname: assetsUrl.hostname,
+        port: assetsUrl.port,
+        pathname: "/**",
+      },
+      // Legacy disk uploads on the API host (and local development with STORAGE_DRIVER=local).
       {
         protocol: apiUrl.protocol.replace(":", "") as "http" | "https",
         hostname: apiUrl.hostname,

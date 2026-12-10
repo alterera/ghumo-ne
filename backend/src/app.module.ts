@@ -18,6 +18,7 @@ import { HealthModule } from './modules/health/health.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { RevalidationModule } from './modules/revalidation/revalidation.module.js';
+import { StorageModule } from './modules/storage/storage.module.js';
 import { TestimonialsModule } from './modules/testimonials/testimonials.module.js';
 import { TripsModule } from './modules/trips/trips.module.js';
 import { UploadsModule } from './modules/uploads/uploads.module.js';
@@ -73,6 +74,7 @@ const isDev = process.env.NODE_ENV !== 'production';
     PaymentsModule,
     EnquiriesModule,
     TestimonialsModule,
+    StorageModule,
     UploadsModule,
     DashboardModule,
   ],

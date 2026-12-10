@@ -1,6 +1,7 @@
 import { Parallax } from "@/components/motion/Parallax";
 import { Photo } from "@/components/ui/Photo";
 import { ButtonLink } from "@/components/ui/Button";
+import { assetUrl } from "@/lib/assets";
 import { whatsappLink } from "@/lib/whatsapp";
 
 // Hero choreography (CSS, plays once on load): lead headline first, support follows, decoration fades.
@@ -10,7 +11,7 @@ export function Hero() {
   return (
     <section className="relative flex min-h-[100svh] items-end overflow-hidden bg-forest text-paper">
       <Parallax distance={60} className="absolute inset-0 -top-16 -bottom-16">
-        <Photo src="/hero.jpg" alt="Misty green hills of Meghalaya at first light" priority className="h-full w-full" />
+        <Photo src={assetUrl("site/hero.jpg")} alt="Misty green hills of Meghalaya at first light" priority className="h-full w-full" />
       </Parallax>
       <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/30 to-ink/40" aria-hidden />
 

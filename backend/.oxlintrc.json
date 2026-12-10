@@ -22,7 +22,8 @@
   "overrides": [
     {
       "files": [
-        "src/database/seed/**/*.ts"
+        "src/database/seed/**/*.ts",
+        "src/database/scripts/**/*.ts"
       ],
       "rules": {
         "no-console": "off"

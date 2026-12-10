@@ -1,12 +1,12 @@
 // PM2 process definition for the production API.
-// Started/reloaded by deploy/scripts/release.sh — do not start it by hand from a release folder.
-const APP_ROOT = '/var/www/ghumo-northeast/api';
+// Started/reloaded by deploy/scripts/deploy.sh.
+const APP_ROOT = '/var/www/ghumo-ne/api';
 
 module.exports = {
   apps: [
     {
       name: 'ghumone-api',
-      cwd: `${APP_ROOT}/current`,
+      cwd: APP_ROOT,
       script: 'dist/main.js',
       // One process: the booking expiry cron must not run in several workers.
       instances: 1,
@@ -17,8 +17,8 @@ module.exports = {
       max_memory_restart: '512M',
       kill_timeout: 10000,
       time: true,
-      out_file: `${APP_ROOT}/shared/logs/api.out.log`,
-      error_file: `${APP_ROOT}/shared/logs/api.err.log`,
+      out_file: `${APP_ROOT}/logs/api.out.log`,
+      error_file: `${APP_ROOT}/logs/api.err.log`,
       merge_logs: true,
       env: {
         NODE_ENV: 'production',

@@ -47,7 +47,7 @@ The deploy workflow only builds; these checks are your responsibility before pus
 ## 4. Secrets and personal data
 
 - Never commit `.env` files, keys, tokens or database dumps. Only `.env.example` files with placeholders.
-- Production secrets live in `/var/www/ghumo-northeast/api/shared/.env` (server), GitHub
+- Production secrets live in `/var/www/ghumo-ne/api/.env` (server), GitHub
   Actions secrets (deploy) and Vercel environment variables (frontend).
 - Customer phone numbers, names and booking details are personal data: never log them at `info`
   level, never paste them into issues, chats or AI prompts, never copy production data to laptops.

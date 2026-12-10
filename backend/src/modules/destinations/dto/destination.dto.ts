@@ -43,7 +43,7 @@ export class CreateDestinationDto {
   description!: string;
 
   @ApiProperty({
-    example: 'https://api.ghumone.com/uploads/2026/12/meghalaya.jpg',
+    example: 'https://assets.ghumone.com/uploads/2026/12/meghalaya.jpg',
   })
   @IsString()
   @MaxLength(500)

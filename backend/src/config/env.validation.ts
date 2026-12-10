@@ -4,6 +4,14 @@ import Joi from 'joi';
  * Every environment variable the API reads must be declared here.
  * The app refuses to boot when a required variable is missing or malformed.
  */
+function r2Required(schema: Joi.StringSchema) {
+  return schema.when('STORAGE_DRIVER', {
+    is: 'r2',
+    then: Joi.required(),
+    otherwise: Joi.optional().allow(''),
+  });
+}
+
 export const envValidationSchema = Joi.object({
   NODE_ENV: Joi.string()
     .valid('development', 'production', 'test')
@@ -57,6 +65,18 @@ export const envValidationSchema = Joi.object({
   PAYMENT_GATEWAY: Joi.string()
     .valid('none', 'razorpay', 'cashfree')
     .default('none'),
+
+  // Media storage. "local" writes to UPLOADS_DIR (development); production must use R2.
+  STORAGE_DRIVER: Joi.when('NODE_ENV', {
+    is: 'production',
+    then: Joi.string().valid('r2').required(),
+    otherwise: Joi.string().valid('local', 'r2').default('local'),
+  }),
+  R2_ENDPOINT: r2Required(Joi.string().uri()),
+  R2_ACCESS_KEY_ID: r2Required(Joi.string()),
+  R2_SECRET_ACCESS_KEY: r2Required(Joi.string()),
+  R2_BUCKET: r2Required(Joi.string()),
+  R2_PUBLIC_BASE_URL: r2Required(Joi.string().uri()),
 
   UPLOADS_DIR: Joi.string().default('./storage/uploads'),
   UPLOADS_PUBLIC_URL: Joi.string()

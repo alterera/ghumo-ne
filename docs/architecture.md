@@ -25,8 +25,9 @@ Unpaid holds expire automatically and the seats go back on sale.
 Browser ──► Vercel (Next.js 16, frontend/)
               │  Server Components / Server Actions, httpOnly session cookies
               ▼
-           api.ghumone.com ── Nginx (TLS, /uploads from disk) ──► NestJS (PM2, :4000)
+           api.ghumone.com ── Nginx (TLS) ──► NestJS (PM2, :4000)
                                                                      │
+           assets.ghumone.com ◄── Cloudflare R2 (bucket ghumo-ne) ◄──┤ (image uploads)
                                        PostgreSQL ◄─── Prisma 7 ─────┤
                                        api.alterera.net ◄── WhatsApp ┤ (OTP, notifications)
                                        ghumone.com/api/revalidate ◄──┘ (cache refresh)

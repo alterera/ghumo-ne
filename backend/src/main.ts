@@ -44,7 +44,7 @@ async function bootstrap() {
   );
 
   if (config.get<boolean>('UPLOADS_SERVE_STATIC')) {
-    // Local development only. In production Nginx serves /uploads directly from disk.
+    // Local development only (STORAGE_DRIVER=local). Production media is served from R2.
     app.useStaticAssets(resolve(config.getOrThrow<string>('UPLOADS_DIR')), {
       prefix: '/uploads/',
       maxAge: '30d',

@@ -5,30 +5,33 @@
 | Frontend (`frontend/`) | Vercel — `ghumone.com`, `www.ghumone.com` | Vercel Git integration (Root Directory = `frontend`) |
 | API (`backend/`) | Our Linux server — `api.ghumone.com` | GitHub Actions → SSH → PM2, see below |
 | Database | PostgreSQL on the same server | Migrations run automatically on every API deploy |
+| Media (images) | Cloudflare R2 bucket `ghumo-ne` — `assets.ghumone.com` | Uploaded by the API (admin panel); see [Media on Cloudflare R2](#media-on-cloudflare-r2) |
 
 ## How an API deploy works
 
 ```
 git push main (backend/** changed)
   └─ GitHub Actions  .github/workflows/api.yml
-       build on the runner (npm ci + nest build) → tar → scp → backend/deploy/scripts/release.sh
-         unpack to releases/<time>-<sha> → reuse node_modules if package-lock is unchanged (else npm ci)
-         → prisma migrate deploy → switch `current` symlink → pm2 reload → health check
-         → (roll back the code on failure)
+       build on the runner (npm ci + nest build) → tar → scp to /tmp → backend/deploy/scripts/deploy.sh
+         unpack → replace dist/, prisma/, deploy/, package*.json in /var/www/ghumo-ne/api
+         → npm ci --omit=dev only if package-lock.json changed
+         → prisma migrate deploy → pm2 reload → health check (fails the workflow if unhealthy)
 ```
 
-Server layout:
+Server layout (one flat folder):
 
 ```
-/var/www/ghumo-northeast/api/
-├── current -> releases/20261205101500-a1b2c3d   live code (PM2 runs from here)
-├── releases/                                      last 5 releases
-├── incoming/                                      uploaded archives (temporary)
-└── shared/
-    ├── .env                                       production secrets (create once, never in git)
-    ├── uploads/                                   admin-uploaded images, served by Nginx
-    └── logs/                                      PM2 logs
+/var/www/ghumo-ne/api/
+├── .env              production secrets (create once, never in git, never touched by deploys)
+├── dist/             compiled API (PM2 runs dist/main.js)
+├── prisma/  deploy/  package.json  package-lock.json  prisma.config.ts
+├── node_modules/     production dependencies
+└── logs/             PM2 logs
 ```
+
+There is no automatic rollback. If a deploy fails its health check, the workflow goes red and
+prints the PM2 logs: fix and push again, or re-run the workflow on the last good commit
+(see Operations).
 
 Pushes that do not touch `backend/` do not deploy the API. Lint and tests are not part of the deploy
 (to keep it fast): run them locally before pushing (see CONTRIBUTING.md).
@@ -37,7 +40,7 @@ Pushes that do not touch `backend/` do not deploy the API. Lint and tests are no
 
 ## One-time server setup
 
-The app runs as the **`ubuntu`** user: it owns `/var/www/ghumo-northeast`, runs PM2 and receives
+The app runs as the **`ubuntu`** user: it owns `/var/www/ghumo-ne`, runs PM2 and receives
 deploys over SSH. Run the commands below as `ubuntu` (use `sudo` only where shown).
 
 ### 1. Runtime
@@ -65,11 +68,11 @@ If port 5432 is open to the internet today, restrict it with `pg_hba.conf` / the
 ### 3. Folders and production `.env`
 
 ```bash
-sudo mkdir -p /var/www/ghumo-northeast
-sudo chown -R ubuntu:ubuntu /var/www/ghumo-northeast
-mkdir -p /var/www/ghumo-northeast/api/{releases,incoming,shared/uploads,shared/logs}
-nano /var/www/ghumo-northeast/api/shared/.env
-chmod 600 /var/www/ghumo-northeast/api/shared/.env
+sudo mkdir -p /var/www/ghumo-ne
+sudo chown -R ubuntu:ubuntu /var/www/ghumo-ne
+mkdir -p /var/www/ghumo-ne/api/logs
+nano /var/www/ghumo-ne/api/.env
+chmod 600 /var/www/ghumo-ne/api/.env
 ```
 
 Start from `backend/.env.example` and set at least:
@@ -93,9 +96,12 @@ WHATSAPP_API_KEY=<INTERNAL_API_KEY of api.alterera.net>
 WHATSAPP_OTP_TEMPLATE_NAME=otp_verification
 WHATSAPP_TEMPLATE_LANGUAGE=en
 
-UPLOADS_DIR=/var/www/ghumo-northeast/api/shared/uploads
-UPLOADS_PUBLIC_URL=https://api.ghumone.com/uploads
-UPLOADS_SERVE_STATIC=false
+STORAGE_DRIVER=r2
+R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+R2_ACCESS_KEY_ID=<from the R2 API token>
+R2_SECRET_ACCESS_KEY=<from the R2 API token>
+R2_BUCKET=ghumo-ne
+R2_PUBLIC_BASE_URL=https://assets.ghumone.com
 
 FRONTEND_REVALIDATE_URL=https://www.ghumone.com/api/revalidate
 FRONTEND_REVALIDATE_SECRET=<same value as REVALIDATE_SECRET on Vercel>
@@ -112,8 +118,6 @@ sudo ln -s /etc/nginx/sites-available/api.ghumone.com /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d api.ghumone.com     # adds HTTPS + redirect, renews automatically
 ```
-
-Nginx (`www-data`) must be able to read `shared/uploads`; the default `755` folder permissions are enough.
 
 ### 5. Deploy key for GitHub Actions
 
@@ -140,7 +144,7 @@ Repository → **Settings → Secrets and variables → Actions → Repository s
 Push to `main` (or **Actions → Deploy API → Run workflow**). After the first successful deploy:
 
 ```bash
-cd /var/www/ghumo-northeast/api/current
+cd /var/www/ghumo-ne/api
 SEED_ADMIN_PHONE=98XXXXXXXX SEED_ADMIN_NAME="Owner" npm run db:seed:prod
 curl https://api.ghumone.com/health/ready
 ```
@@ -154,17 +158,51 @@ Seeding is safe to repeat; it never overwrites existing trips or users.
 | Task | Command (on the server) |
 |---|---|
 | Status / logs | `pm2 status` · `pm2 logs ghumone-api` |
-| Manual rollback | `ln -sfn /var/www/ghumo-northeast/api/releases/<older> /var/www/ghumo-northeast/api/current && pm2 reload ghumone-api` |
 | Re-run a deploy | GitHub → Actions → Deploy API → Re-run jobs |
+| Roll back | GitHub → Actions → open the last good **Deploy API** run → Re-run jobs (redeploys that commit), or `git revert` and push |
 | Database backup | `pg_dump -Fc ghumo_northeast > ghumo_$(date +%F).dump` — schedule nightly with cron and copy off the server |
 
-**Migrations are never rolled back automatically.** A failed health check restores the previous
-code, so every migration must stay compatible with the previous release
+**Migrations are never rolled back.** Redeploying an older commit keeps the newer database schema,
+so every migration must stay compatible with the previous release
 (add columns/tables first, remove old ones in a later deploy). See `CONTRIBUTING.md`.
 
 ## Vercel (frontend) settings
 
 - Root Directory: `frontend` · Framework: Next.js
 - Environment variables: `NEXT_PUBLIC_SITE_URL=https://www.ghumone.com`,
-  `NEXT_PUBLIC_API_URL=https://api.ghumone.com`, `REVALIDATE_SECRET=<same as FRONTEND_REVALIDATE_SECRET>`
+  `NEXT_PUBLIC_API_URL=https://api.ghumone.com`, `NEXT_PUBLIC_ASSETS_URL=https://assets.ghumone.com`,
+  `REVALIDATE_SECRET=<same as FRONTEND_REVALIDATE_SECRET>`
 - Domains: `www.ghumone.com` (primary) and `ghumone.com` (redirects to www)
+
+## Media on Cloudflare R2
+
+Admin uploads go browser → Next.js Server Action → API → R2 (`PutObject`). The browser never talks
+to R2 and no R2 credential leaves the API server. Objects are keyed `uploads/YYYY/MM/<uuid>.<ext>`,
+stored with `Cache-Control: public, max-age=31536000, immutable`, and the database stores the full
+public URL (`https://assets.ghumone.com/uploads/...`). Site photos we manage ourselves live under
+`site/` and are referenced with `assetUrl()` (`frontend/lib/assets.ts`).
+
+Local development uses `STORAGE_DRIVER=local` (disk + `UPLOADS_SERVE_STATIC=true`), so no Cloudflare
+credentials are needed. To test R2 locally, use a separate dev bucket and token — never production keys.
+
+### One-time Cloudflare setup
+
+1. **R2 → `ghumo-ne` → Settings → Custom Domains → Connect domain** → `assets.ghumone.com`
+   (the `ghumone.com` zone must be on Cloudflare). Keep the **r2.dev public URL disabled**: the bucket
+   stays private apart from this read-only domain.
+2. **R2 → Manage API tokens → Create API token**: permission **Object Read & Write**, applied to
+   **specific bucket `ghumo-ne` only**. Copy the Access Key ID, Secret Access Key and the S3 endpoint
+   (`https://<account-id>.r2.cloudflarestorage.com`) into the server `.env` (see step 3 above).
+3. Upload the site photo(s) in the bucket browser: `frontend/public/hero.jpg` → `site/hero.jpg`.
+
+### Moving images from the old disk folder (once)
+
+```bash
+cd /var/www/ghumo-ne/api
+UPLOADS_DIR=/var/www/ghumo-northeast/api/shared/uploads npm run storage:migrate-uploads -- --dry-run
+UPLOADS_DIR=/var/www/ghumo-northeast/api/shared/uploads npm run storage:migrate-uploads
+```
+
+It copies every image to `uploads/<same path>` in R2 (skipping ones already there) and rewrites
+`destinations.image_url` / `trip_images.url` from `https://api.ghumone.com/uploads/` to the R2 domain.
+Safe to re-run.

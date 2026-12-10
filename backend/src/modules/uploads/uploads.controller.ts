@@ -15,9 +15,8 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import { StorageService } from '../storage/storage.service.js';
 
 const EXTENSIONS: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -51,7 +50,10 @@ function sniffImage(buf: Buffer): string | null {
 @Roles('ADMIN', 'STAFF')
 @Controller('admin/uploads')
 export class UploadsController {
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    private readonly storage: StorageService,
+  ) {}
 
   @Post('images')
   @ApiOperation({
@@ -87,17 +89,12 @@ export class UploadsController {
 
     const now = new Date();
     const folder = `${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
-    const name = `${randomUUID()}.${EXTENSIONS[mime]}`;
-    const dir = resolve(this.config.getOrThrow<string>('UPLOADS_DIR'), folder);
-    await mkdir(dir, { recursive: true });
-    await writeFile(join(dir, name), file.buffer, { flag: 'wx' });
+    const key = `uploads/${folder}/${randomUUID()}.${EXTENSIONS[mime]}`;
+    const url = await this.storage.put(key, file.buffer, mime);
 
-    const base = this.config
-      .getOrThrow<string>('UPLOADS_PUBLIC_URL')
-      .replace(/\/$/, '');
     return {
       data: {
-        url: `${base}/${folder}/${name}`,
+        url,
         contentType: mime,
         size: file.size,
       },

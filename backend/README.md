@@ -77,6 +77,6 @@ Responses: `{ data }` or `{ data, meta }` for lists. Errors: `{ statusCode, erro
 
 ## Deployment
 
-Push to `main` (changes under `backend/`) → GitHub Actions verifies, builds and deploys to
-`/var/www/ghumo-northeast/api` with zero-downtime PM2 reload and automatic rollback.
+Push to `main` (changes under `backend/`) → GitHub Actions builds and deploys straight into
+`/var/www/ghumo-ne/api` (PM2 reload + health check). Media is stored in Cloudflare R2.
 Server setup and secrets: [`../docs/deployment.md`](../docs/deployment.md).
