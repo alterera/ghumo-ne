@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { siteConfig } from "@/lib/seo";
+import { LoginLink } from "@/components/auth/LoginDialog";
 
 const cols = [
   {
@@ -61,9 +62,13 @@ export function Footer() {
             <ul className="mt-5 space-y-3 text-sm">
               {c.links.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} className="text-paper/80 transition-colors hover:text-paper">
-                    {l.label}
-                  </Link>
+                  {l.href === "/login" ? (
+                    <LoginLink className="text-paper/80 transition-colors hover:text-paper">{l.label}</LoginLink>
+                  ) : (
+                    <Link href={l.href} className="text-paper/80 transition-colors hover:text-paper">
+                      {l.label}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>

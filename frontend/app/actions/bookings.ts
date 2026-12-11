@@ -16,6 +16,8 @@ export type CreateBookingInput = {
   name: string;
   email?: string;
   notes?: string;
+  /** Names of the other travellers, if given (the contact is the first traveller). */
+  companions?: string[];
 };
 
 export type CreateBookingResult =
@@ -45,6 +47,11 @@ export async function createBookingAction(input: CreateBookingInput): Promise<Cr
         contactName: input.name.trim(),
         contactEmail: input.email?.trim() || undefined,
         customerNotes: input.notes?.trim() || undefined,
+        travellers: [input.name, ...(input.companions ?? [])]
+          .map((n) => n.trim())
+          .filter((n) => n.length >= 2)
+          .slice(0, input.travellers)
+          .map((fullName) => ({ fullName })),
         utmSource: utm.source,
         utmMedium: utm.medium,
         utmCampaign: utm.campaign,

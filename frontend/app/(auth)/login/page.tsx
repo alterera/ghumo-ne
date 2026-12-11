@@ -18,9 +18,11 @@ async function Form({ searchParams }: { searchParams: PageProps<"/login">["searc
 
 export default function LoginPage(props: PageProps<"/login">) {
   return (
-    <div className="w-full max-w-md">
-      <h1 className="font-serif text-4xl md:text-5xl">Welcome back.</h1>
-      <p className="mb-8 mt-3 text-stone">Log in with a one-time code on WhatsApp. No password needed.</p>
+    <div className="w-full max-w-md rounded-2xl border border-line bg-card p-6 shadow-sm sm:p-10">
+      <h1 className="font-serif text-3xl">Log in or sign up</h1>
+      <p className="mb-8 mt-2 text-sm text-stone">
+        One-time code on WhatsApp. No password needed.
+      </p>
       <Suspense fallback={<div className="h-40" aria-busy />}>
         <Form searchParams={props.searchParams} />
       </Suspense>

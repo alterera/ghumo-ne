@@ -6,6 +6,7 @@ import { useTransition } from "react";
 import { LayoutDashboard, LogOut, Ticket, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { logoutAction } from "@/app/actions/auth";
+import { LoginLink } from "@/components/auth/LoginDialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -73,9 +74,7 @@ export function MobileUserLinks({ user, onNavigate }: { user: MenuUser | null; o
   const cls = "border-b border-line py-4 font-serif text-3xl";
   if (!user)
     return (
-      <Link href="/login" onClick={onNavigate} className={cls}>
-        Log in
-      </Link>
+      <LoginLink onClick={onNavigate} className={cls} />
     );
   return (
     <>

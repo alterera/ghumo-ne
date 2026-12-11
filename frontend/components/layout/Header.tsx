@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { ButtonLink } from "@/components/ui/Button";
+import { LoginLink as LoginDialogLink } from "@/components/auth/LoginDialog";
 import { useSessionUser } from "./SessionProvider";
 import { MobileUserLinks, UserMenu } from "./UserMenu";
 
@@ -15,11 +16,7 @@ const nav = [
 ];
 
 function LoginLink() {
-  return (
-    <Link href="/login" className="text-sm tracking-wide hover:opacity-70">
-      Log in
-    </Link>
-  );
+  return <LoginDialogLink className="text-sm font-medium tracking-wide hover:opacity-70" />;
 }
 
 function DesktopAuth() {

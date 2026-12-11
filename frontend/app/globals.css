@@ -70,8 +70,9 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
-  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  /* Headings: the same family as the body (Plus Jakarta Sans) at display weight. */
+  --font-serif: var(--font-jakarta), system-ui, sans-serif;
   --ease-out: var(--ease-out);
 }
 
@@ -84,6 +85,11 @@ html {
   ::before,
   ::after {
     border-color: var(--border);
+  }
+  /* Display type. In the base layer so font-weight / tracking utilities still win. */
+  .font-serif {
+    font-weight: 600;
+    letter-spacing: -0.025em;
   }
 }
 

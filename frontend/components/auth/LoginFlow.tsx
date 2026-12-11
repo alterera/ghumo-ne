@@ -1,21 +1,34 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { OTPInput, REGEXP_ONLY_DIGITS } from "input-otp";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
-import { Field, inputClass } from "@/components/ui/Field";
 import { requestOtpAction, verifyOtpAction } from "@/app/actions/auth";
 
-export function LoginFlow({ next }: { next: string | null }) {
-  const router = useRouter();
+/**
+ * Phone → WhatsApp code → signed in. Used by the login dialog and the /login page.
+ *
+ * After a successful login the caller does a full page load (not a client refresh) so the
+ * header, session context and every cached segment start again from the new cookies.
+ */
+export function LoginFlow({
+  next,
+  onSuccess,
+}: {
+  next: string | null;
+  /** Called with the server-chosen destination. Default: hard navigation there. */
+  onSuccess?: (redirectTo: string) => void;
+}) {
   const [stage, setStage] = useState<"phone" | "otp">("phone");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const phoneRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -25,6 +38,7 @@ export function LoginFlow({ next }: { next: string | null }) {
 
   async function sendCode(e?: React.FormEvent) {
     e?.preventDefault();
+    if (busy || phone.length !== 10) return;
     setError("");
     setBusy(true);
     const res = await requestOtpAction(phone);
@@ -46,64 +60,101 @@ export function LoginFlow({ next }: { next: string | null }) {
       setCode("");
       return setError(res.error);
     }
+    setDone(true);
     toast.success("You're signed in");
-    // The session cookies were set by the Server Action; refresh so the header and
-    // every cached segment re-render as signed in.
-    router.replace(res.redirectTo);
-    router.refresh();
+    if (onSuccess) onSuccess(res.redirectTo);
+    else window.location.assign(res.redirectTo);
   }
 
   if (stage === "phone") {
     return (
-      <form onSubmit={sendCode} className="space-y-6">
-        <Field label="WhatsApp number" htmlFor="login-phone" error={error} hint="We will send a 6-digit code on WhatsApp.">
-          <div className="flex gap-2">
-            <span className="flex items-center rounded-sm border border-line bg-paper-2 px-4 text-sm">+91</span>
+      <form onSubmit={sendCode} className="space-y-5">
+        <div>
+          <label htmlFor="login-phone" className="mb-2 block text-sm font-medium">
+            WhatsApp number
+          </label>
+          <div
+            className={`flex h-12 items-center overflow-hidden rounded-lg border bg-white transition-shadow focus-within:border-forest focus-within:ring-2 focus-within:ring-ochre/40 ${
+              error ? "border-red-700" : "border-line"
+            }`}
+          >
+            <span className="flex h-full items-center border-r border-line bg-paper-2 px-3.5 text-sm font-medium text-stone">
+              +91
+            </span>
             <input
+              ref={phoneRef}
               id="login-phone"
-              className={inputClass}
+              className="h-full w-full bg-transparent px-3.5 text-base tracking-wide outline-none placeholder:text-stone/50"
               inputMode="numeric"
+              type="tel"
               autoComplete="tel-national"
               autoFocus
               value={phone}
-              onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+              onChange={(e) => {
+                // Accept pasted numbers like "+91 98765-43210".
+                const digits = e.target.value.replace(/\D/g, "");
+                setPhone((digits.length > 10 ? digits.slice(-10) : digits).slice(0, 10));
+                setError("");
+              }}
               aria-invalid={!!error}
+              aria-describedby="login-phone-help"
               placeholder="98765 43210"
             />
           </div>
-        </Field>
-        <Button type="submit" disabled={busy || phone.length !== 10} className="w-full">
-          {busy ? "Sending…" : "Send code"}
+          <p id="login-phone-help" role={error ? "alert" : undefined} className={`mt-2 text-xs ${error ? "text-red-700" : "text-stone"}`}>
+            {error || "We'll send a 6-digit code to this number on WhatsApp."}
+          </p>
+        </div>
+        <Button type="submit" disabled={busy || phone.length !== 10} className="h-12 w-full">
+          {busy ? (
+            <>
+              <Loader2 className="size-4 animate-spin" aria-hidden /> Sending code…
+            </>
+          ) : (
+            "Continue with WhatsApp"
+          )}
         </Button>
       </form>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      <button
+        type="button"
+        className="inline-flex items-center gap-1.5 text-sm text-stone hover:text-ink"
+        onClick={() => {
+          setStage("phone");
+          setError("");
+          setTimeout(() => phoneRef.current?.focus(), 0);
+        }}
+      >
+        <ArrowLeft className="size-4" aria-hidden /> Change number
+      </button>
       <p className="text-sm text-stone">
-        Enter the 6-digit code sent to <span className="text-ink">+91 {phone}</span>.{" "}
-        <button type="button" className="underline underline-offset-4" onClick={() => { setStage("phone"); setError(""); }}>
-          Change number
-        </button>
+        Enter the 6-digit code sent to <span className="font-medium text-ink">+91 {phone}</span>
       </p>
       <OTPInput
         maxLength={6}
         value={code}
-        onChange={setCode}
+        onChange={(v) => {
+          setCode(v);
+          if (error) setError("");
+        }}
         onComplete={verify}
         pattern={REGEXP_ONLY_DIGITS}
         autoFocus
-        disabled={busy}
-        containerClassName="flex gap-2 has-[:disabled]:opacity-60"
+        autoComplete="one-time-code"
+        disabled={busy || done}
+        containerClassName="flex has-[:disabled]:opacity-60"
         aria-label="One-time code"
         render={({ slots }) => (
-          <div className="flex gap-2">
+          <div className="grid w-full grid-cols-6 gap-2">
             {slots.map((s, i) => (
               <div
                 key={i}
-                className={`flex h-14 w-12 items-center justify-center rounded-sm border bg-white/60 font-serif text-2xl transition-colors duration-150 ${
-                  s.isActive ? "border-forest ring-2 ring-ochre/40" : "border-line"
+                className={`flex aspect-[5/6] max-h-14 items-center justify-center rounded-lg border bg-white text-xl font-semibold transition-colors duration-150 ${
+                  s.isActive ? "border-forest ring-2 ring-ochre/40" : error ? "border-red-700" : "border-line"
                 }`}
               >
                 {s.char}
@@ -113,10 +164,26 @@ export function LoginFlow({ next }: { next: string | null }) {
           </div>
         )}
       />
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <Button variant="ghost" disabled={cooldown > 0 || busy} onClick={() => sendCode()}>
-        {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
-      </Button>
+      <div className="flex min-h-9 items-center justify-between gap-3">
+        {busy || done ? (
+          <p className="inline-flex items-center gap-2 text-sm text-stone" aria-live="polite">
+            <Loader2 className="size-4 animate-spin" aria-hidden /> {done ? "Signing you in…" : "Verifying…"}
+          </p>
+        ) : error ? (
+          <p role="alert" className="text-sm text-red-700">{error}</p>
+        ) : (
+          <p className="text-xs text-stone">The code verifies automatically.</p>
+        )}
+        <Button
+          type="button"
+          variant="ghost"
+          className="!px-3 !py-2"
+          disabled={cooldown > 0 || busy || done}
+          onClick={() => sendCode()}
+        >
+          {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
+        </Button>
+      </div>
     </div>
   );
 }

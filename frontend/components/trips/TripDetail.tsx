@@ -1,9 +1,7 @@
-import Link from "next/link";
 import { Photo } from "@/components/ui/Photo";
-import { ButtonLink } from "@/components/ui/Button";
+import { BookBox } from "./BookBox";
 import { Reveal } from "@/components/motion/Reveal";
-import { formatDate, formatDuration, formatPrice } from "@/lib/format";
-import { whatsappLink } from "@/lib/whatsapp";
+import { formatDuration } from "@/lib/format";
 import type { Trip } from "@/lib/types";
 
 export function QuickFacts({ trip }: { trip: Trip }) {
@@ -119,50 +117,7 @@ export function TripBody({ trip }: { trip: Trip }) {
 }
 
 export function PriceBox({ trip }: { trip: Trip }) {
-  return (
-    <aside
-      aria-label="Booking"
-      className="rounded-sm border border-line bg-paper-2 p-6 lg:sticky lg:top-28"
-    >
-      <p className="text-sm text-stone">From</p>
-      <p className="font-serif text-4xl">
-        {formatPrice(trip.price)}
-        <span className="text-base text-stone"> / person</span>
-      </p>
-      <h2 className="mt-6 text-xs uppercase tracking-[0.2em] text-stone">Upcoming departures</h2>
-      <ul className="mt-3 divide-y divide-line">
-        {trip.departures.map((d) => (
-          <li key={d.id} className="flex items-center justify-between gap-3 py-3 text-sm">
-            <span>
-              <span className="block font-medium">{formatDate(d.date)}</span>
-              <span className={d.seatsLeft === 0 ? "text-stone" : d.seatsLeft <= 6 ? "text-ochre-dark" : "text-stone"}>
-                {d.seatsLeft === 0 ? "Sold out" : `${d.seatsLeft} seats left`}
-              </span>
-            </span>
-            {d.seatsLeft > 0 ? (
-              <Link
-                href={`/book?trip=${trip.slug}&date=${d.id}`}
-                className="press rounded-full border border-ink/30 px-4 py-1.5 hover:bg-ink hover:text-paper"
-              >
-                Select
-              </Link>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-      <ButtonLink href={`/book?trip=${trip.slug}`} className="mt-5 w-full">
-        Book this trip
-      </ButtonLink>
-      <a
-        href={whatsappLink(`Hi! I have a question about "${trip.title}".`)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="mt-3 block text-center text-sm underline underline-offset-4"
-      >
-        Ask a question on WhatsApp
-      </a>
-    </aside>
-  );
+  return <BookBox trip={trip} />;
 }
 
 export function TripGallery({ trip }: { trip: Trip }) {

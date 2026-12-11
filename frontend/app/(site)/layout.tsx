@@ -1,3 +1,4 @@
+import { LoginDialogProvider } from "@/components/auth/LoginDialog";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { SessionProvider } from "@/components/layout/SessionProvider";
@@ -11,6 +12,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
   const user = getSession().then((s) => (s ? { phone: s.phone, role: s.role } : null));
   return (
     <SessionProvider value={user}>
+      <LoginDialogProvider>
       <Header />
       <main id="main" className="flex-1">
         {children}
@@ -18,6 +20,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       <Footer />
       <WhatsAppFab />
       <LazyUpdatesPopup />
+      </LoginDialogProvider>
     </SessionProvider>
   );
 }

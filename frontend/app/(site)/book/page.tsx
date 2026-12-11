@@ -9,7 +9,7 @@ import { buildMetadata } from "@/lib/seo";
 export const metadata: Metadata = {
   ...buildMetadata({
     title: "Book a Trip",
-    description: "Reserve your seat on a Ghumo Northeast group trip in four simple steps.",
+    description: "Reserve your seat on a Ghumo Northeast group trip in a few simple steps.",
     path: "/book",
   }),
 };
@@ -34,7 +34,7 @@ export default function BookPage(props: PageProps<"/book">) {
       <PageHeader
         eyebrow="Booking"
         title="Reserve your seat."
-        intro="Four short steps. No payment now: we hold your seats and confirm everything with you on WhatsApp."
+        intro="Choose your travellers, add your details and pick how you want to pay. It takes about a minute."
       />
       <div className="mx-auto max-w-7xl px-5 pb-28 md:px-8">
         <Suspense fallback={<div className="h-96" aria-busy />}>
